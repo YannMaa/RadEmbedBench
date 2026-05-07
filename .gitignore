@@ -1,23 +1,37 @@
-### AL ###
-#Template for AL projects for Dynamics 365 Business Central
-#launch.json folder
+# --- Python Base ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+build/
+dist/
+
+# --- Machine Learning / Model Weights ---
+*.h5
+*.pt
+*.pth
+*.ckpt
+*.onnx
+outputs/
+models/
+lightning_logs/
+
+# --- Radiology Data (Specific to your project) ---
+# Never commit patient data or large medical images
+*.dcm
+*.nii
+*.nii.gz
+*.mhd
+*.raw
+data/
+raw_data/
+processed_data/
+
+# --- Environment & OS ---
+.env
+.DS_Store
+Thumbs.db
 .vscode/
-#Cache folder
-.alcache/
-#Symbols folder
-.alpackages/
-#Snapshots folder
-.snapshots/
-#Testing Output folder
-.output/
-#Extension App-file
-*.app
-#Rapid Application Development File
-rad.json
-#Translation Base-file
-*.g.xlf
-#License-files
-*.bclicense
-*.flf
-#Test results file
-TestResults.xml
+.idea/
