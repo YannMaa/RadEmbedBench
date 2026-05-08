@@ -1,25 +1,57 @@
-# --- Python Base ---
+# --- Python ---
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg
+*.egg-info/
+.eggs/
+build/
+dist/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# --- Virtual envs ---
 .venv/
 env/
 venv/
-build/
-dist/
+.python-version
 
-# --- Machine Learning / Model Weights ---
+# --- uv ---
+# uv.lock IS committed; the cache and any workspace-local install dirs are not.
+.uv-cache/
+.uv-bin/
+.uv-python/
+
+# --- ML / model weights / checkpoints (NEVER commit) ---
 *.h5
 *.pt
 *.pth
 *.ckpt
 *.onnx
-outputs/
-models/
-lightning_logs/
+*.safetensors
+*.bin
 
-# --- Radiology Data (Specific to your project) ---
-# Never commit patient data or large medical images
+# --- Embeddings / outputs (NEVER commit) ---
+outputs/
+results/raw/
+results/runs/
+lightning_logs/
+wandb/
+.codecarbon/
+emissions.csv
+multirun/
+
+# Track only curated final tables.
+!results/summary/
+!results/summary/**
+
+# --- Datasets / patient data (NEVER commit) ---
 *.dcm
 *.nii
 *.nii.gz
@@ -28,10 +60,58 @@ lightning_logs/
 data/
 raw_data/
 processed_data/
+*.csv.gz
 
-# --- Environment & OS ---
+# DVC-tracked data references are committed (.dvc files), but caches are not.
+.dvc/cache/
+.dvc/tmp/
+.dvc/plots/
+
+# --- Hydra ---
+.hydra/
+hydra_outputs/
+
+# --- Containers ---
+*.sif
+*.tar
+*.tar.gz
+!docs/**/*.tar
+!docs/**/*.tar.gz
+
+# --- Secrets ---
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Editor / OS ---
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+*.swp
+*~
+
+# --- LaTeX ---
+thesis/_build/
+thesis/*.aux
+thesis/*.bbl
+thesis/*.bcf
+thesis/*.blg
+thesis/*.fdb_latexmk
+thesis/*.fls
+thesis/*.log
+thesis/*.out
+thesis/*.run.xml
+thesis/*.synctex.gz
+thesis/*.toc
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+notebooks/_scratch/
+
+# --- Project-specific ---
+PHI/
+*.phi.*

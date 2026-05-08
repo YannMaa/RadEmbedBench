@@ -1,0 +1,5 @@
+# Stub for Phase 2 retrieval evaluation (Recall@k, nDCG, IRS).
+suite: retrieval_smoke
+ks: [1, 5, 10]
+batch_size: 8
+status: stub_phase2

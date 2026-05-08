@@ -1,0 +1,9 @@
+# All paths are repo-relative by default. Override on HPC, e.g.:
+#   paths.data_dir=/scratch/yama/radembedbench/data
+#   paths.embeddings_dir=/scratch/yama/radembedbench/embeddings
+root_dir: ${oc.env:RADEMBEDBENCH_ROOT,${hydra:runtime.cwd}}
+data_dir: ${paths.root_dir}/data
+embeddings_dir: ${paths.root_dir}/results/embeddings
+outputs_dir: ${paths.root_dir}/results/runs
+results_dir: ${paths.root_dir}/results
+models_cache_dir: ${oc.env:HF_HOME,${paths.root_dir}/.cache/huggingface}

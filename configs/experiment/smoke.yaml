@@ -1,0 +1,11 @@
+# @package _global_
+# Smoke experiment: dummy model + dummy data + intrinsic_smoke eval, no tracking.
+defaults:
+  - override /data: dummy
+  - override /model: dummy
+  - override /eval: intrinsic_smoke
+  - override /tracking: disabled
+
+seed: 0
+run:
+  tags: ["phase0", "smoke"]

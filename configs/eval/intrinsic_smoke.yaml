@@ -1,0 +1,12 @@
+# Smoke-test eval profile: just shape/finite checks. Phase 2 replaces this
+# with the full intrinsic suite (linear-probe, kNN, IsoScore, RankMe, IRS, ...).
+suite: intrinsic_smoke
+metrics:
+  - name: shape_check
+    enabled: true
+  - name: finite_check
+    enabled: true
+  - name: l2_norm_mean
+    enabled: true
+batch_size: 8
+l2_normalize: true

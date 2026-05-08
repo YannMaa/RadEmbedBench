@@ -1,0 +1,11 @@
+[core]
+    remote = local
+    autostage = true
+
+['remote "local"']
+    url = ../.dvc-storage
+    # Phase-0 stub. On HPC, override per-machine in .dvc/config.local:
+    #   ['remote "hpc-scratch"']
+    #     url = /scratch/<user>/radembedbench-dvc
+    #   [core]
+    #     remote = hpc-scratch

@@ -1,0 +1,4 @@
+_target_: radembedbench.models.dummy.DummyEmbedder
+name: dummy
+embedding_dim: 128
+seed: ${seed}

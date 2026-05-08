@@ -1,0 +1,14 @@
+# Add patterns of files dvc should ignore, similar to .gitignore.
+.git
+.venv
+.uv-cache
+.uv-bin
+.uv-python
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.codecarbon
+emissions.csv
+results/runs
+wandb

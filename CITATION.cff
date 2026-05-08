@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software or the benchmark results, please cite both the software and the underlying thesis."
+title: "RadEmbedBench: Representation-Centric Evaluation Framework for Radiology Vision-Language Foundation Models"
+type: software
+version: 0.0.1
+date-released: 2026-05-08
+license: MIT
+repository-code: "https://github.com/USERNAME/RadEmbedBench"
+authors:
+  - family-names: "TBD"
+    given-names: "Yama"
+    affiliation: "TBD"
+keywords:
+  - radiology
+  - foundation-models
+  - embeddings
+  - benchmark
+  - vision-language-models
+  - medical-imaging
+abstract: >-
+  RadEmbedBench is a representation-centric evaluation framework for radiology
+  vision-language foundation models. It implements intrinsic embedding KPIs
+  (geometry, isotropy, effective rank, IRS, hubness), extrinsic frozen-feature
+  probes (linear, MLP, kNN, LoRA), and retrieval-augmented reporting proxies
+  with clinically valid metrics (CheXbert-F1, RadGraph-F1, RadCliQ, GREEN-Score).
+preferred-citation:
+  type: thesis
+  title: "Comparing Vision-Language Foundation Models for Radiology: A Representation-Centric Evaluation of Embeddings for Reporting and Detection Tasks"
+  authors:
+    - family-names: "TBD"
+      given-names: "Yama"
+  year: 2026
+  thesis-type: "Master's thesis"
+  institution:
+    name: "TBD"

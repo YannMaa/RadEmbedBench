@@ -1,0 +1,53 @@
+Bootstrap: docker
+From: nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+%labels
+    Maintainer  RadEmbedBench
+    Version     0.0.1
+    Description "RadEmbedBench HPC image (Apptainer/Singularity)"
+
+%files
+    pyproject.toml /opt/radembedbench/pyproject.toml
+    uv.lock        /opt/radembedbench/uv.lock
+    README.md      /opt/radembedbench/README.md
+    radembedbench  /opt/radembedbench/radembedbench
+    scripts        /opt/radembedbench/scripts
+    configs        /opt/radembedbench/configs
+
+%post
+    set -eux
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        build-essential ca-certificates curl git git-lfs wget ssh \
+        libgl1 libglib2.0-0 libjpeg-dev libpng-dev libtiff-dev libsm6 libxext6
+    rm -rf /var/lib/apt/lists/*
+    git lfs install --system
+
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+
+    cd /opt/radembedbench
+    export UV_PYTHON_INSTALL_DIR=/opt/uv-python
+    export UV_CACHE_DIR=/opt/uv-cache
+    uv venv /opt/venv --python 3.11
+    VIRTUAL_ENV=/opt/venv uv sync --frozen \
+        --extra gpu --extra tracking --extra medvlm --extra stats --extra dev
+
+    chmod -R a+rX /opt/radembedbench /opt/venv
+
+%environment
+    export VIRTUAL_ENV=/opt/venv
+    export PATH=/opt/venv/bin:/usr/local/bin:$PATH
+    export PYTHONUNBUFFERED=1
+    export HYDRA_FULL_ERROR=1
+    export RADEMBEDBENCH_ROOT=/opt/radembedbench
+
+%runscript
+    cd /opt/radembedbench
+    exec python "$@"
+
+%help
+    RadEmbedBench HPC image. Build with:
+        apptainer build radembedbench.sif apptainer.def
+    Run with:
+        apptainer run --nv radembedbench.sif scripts/embed.py +experiment=smoke

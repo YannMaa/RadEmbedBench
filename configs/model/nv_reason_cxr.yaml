@@ -1,0 +1,8 @@
+# Stub. Fill in during Phase 2 if NGC access + runtime feasibility confirmed.
+name: nv_reason_cxr_3b
+ngc_uri: nvidia/nvclip/nv-reason-cxr-3b
+embedding_dim: 4096
+pooling: mean
+image_size: 384
+license: NVIDIA AI Enterprise EULA (verify)
+status: stub_phase2_runtime_pending

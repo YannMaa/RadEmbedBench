@@ -1,0 +1,28 @@
+# Top-level Hydra config. Composed via the `defaults` list below.
+# Override from the CLI, e.g.:
+#   python scripts/embed.py model=dummy data=dummy
+#   python scripts/embed.py +experiment=smoke
+defaults:
+  - _self_
+  - data: dummy
+  - model: dummy
+  - eval: intrinsic_smoke
+  - tracking: wandb
+  - paths: default
+
+seed: 42
+deterministic: true
+
+# Run-level metadata.
+run:
+  name: "${model.name}__${data.name}__${data.split}__seed${seed}"
+  tags: ["phase0"]
+
+hydra:
+  run:
+    dir: ${paths.outputs_dir}/${run.name}/${now:%Y-%m-%d_%H-%M-%S}
+  sweep:
+    dir: ${paths.outputs_dir}/multirun/${now:%Y-%m-%d_%H-%M-%S}
+    subdir: ${hydra.job.num}
+  job:
+    chdir: false

@@ -1,0 +1,6 @@
+# Weights & Biases tracking. Disable in CI via `WANDB_MODE=disabled`.
+backend: wandb
+enabled: true
+project: ${oc.env:WANDB_PROJECT,radembedbench}
+entity: ${oc.env:WANDB_ENTITY,null}
+codecarbon: true

@@ -1,0 +1,33 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.4.x"
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dev deps
+        run: uv sync --extra dev
+
+      - name: Ruff
+        run: uv run ruff check radembedbench scripts tests
+
+      - name: Black --check
+        run: uv run black --check radembedbench scripts tests
+
+      - name: Mypy (best-effort)
+        run: uv run mypy radembedbench || true

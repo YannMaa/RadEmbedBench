@@ -1,0 +1,8 @@
+# Stub. Fill in during Phase 2.
+name: biomedclip
+hf_repo: microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+embedding_dim: 512
+pooling: cls
+image_size: 224
+license: MIT (see model card; verify version)
+status: stub_phase2

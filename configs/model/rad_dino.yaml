@@ -1,0 +1,9 @@
+# Stub. Fill in during Phase 2 once HF gated access is granted.
+name: rad_dino
+hf_repo: microsoft/rad-dino
+revision: main
+embedding_dim: 768
+pooling: cls
+image_size: 518
+license: MSR-LA (research only, see model card)
+status: stub_phase2

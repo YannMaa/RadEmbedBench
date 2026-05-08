@@ -1,0 +1,6 @@
+# Local-only run; no W&B, no codecarbon. Use for smoke tests and CI.
+backend: disabled
+enabled: false
+project: radembedbench
+entity: null
+codecarbon: false

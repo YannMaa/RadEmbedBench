@@ -1,0 +1,7 @@
+# Stub. Fill in during Phase 2 once distribution channel + license are confirmed.
+name: medimageinsight
+embedding_dim: 1024
+pooling: mean
+image_size: 224
+license: TBD (verify before publication)
+status: stub_phase2
