@@ -95,6 +95,16 @@ fingerprints. Patient images, reports, and embeddings are **never**
 transmitted (see [`docs/secrets.md`](docs/secrets.md)
 and [`docs/non_clinical_use.md`](docs/non_clinical_use.md)).
 
+## How Everything Fits Together
+
+1. Start a run (`make smoke` now, real configs later).
+2. `scripts/*.py` loads a Hydra config from [`configs/`](configs/).
+3. [`radembedbench/`](radembedbench/) provides the data/model/embedding/eval
+   logic that executes the run.
+4. Outputs are written to [`results/`](results/).
+5. Tests and lint checks validate quality locally and in GitHub CI.
+6. [`docs/`](docs/) keeps governance and thesis operations in sync in parallel.
+
 ## What you must do by hand (Phase 0)
 
 The full list is tracked in [`docs/onboarding.md`](docs/onboarding.md). The
