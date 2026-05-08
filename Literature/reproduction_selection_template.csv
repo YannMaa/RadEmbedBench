@@ -1,0 +1,20 @@
+PaperID,PaperCitation,PaperType,PrimaryTask,SecondaryTasks,DomainModality,CoreDataset1,CoreDataset2,CoreDataset3,SampleSizeApprox,LabelType,CoreMetricsReported,EmbeddingMetricsReported,CodeAvailable,CodeURL,ModelWeightsAvailable,LicenseClarity,ComputeDemandEstimate,ReproComplexityRisk,KnownReproBarriers,RQ1Fit_1to5,RQ2Fit_1to5,RQ3Fit_1to5,RQ4Fit_1to5,RQ5Fit_1to5,ScopeFitToThesis_1to5,NoveltyContributionIfReproduced_1to5,DataAccessFeasibility_1to5,ComputeFeasibility_1to5,MethodClarity_1to5,ExpectedTimeDays,MustAdaptForCXRYesNo,WhatToAdopt,WhatNotToAdopt,PlannedDeviationFromPaper,RisksAndMitigations,DecisionStatus,DecisionRationale,SupervisorFeedback,Confidence_1to5,FinalWeightedScore
+P01,"Li et al. (2025) From Embeddings to Accuracy",Benchmark/Reproduction candidate,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Candidate,,,
+P02,"Dombrowski et al. (2024/2025) IRS paper",Metric-method/Reproduction candidate,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Candidate,,,
+P03,"Codella et al. (2024) MedImageInsight",Model paper,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Context/Maybe,,,
+P04,"Perez-Garcia et al. (2025) RAD-DINO",Model paper,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Context/Maybe,,,
+P05,"Zhang et al. (2025) BiomedCLIP",Model paper,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Context/Maybe,,,
+P06,"Paschali et al. (2025) Foundation Models in Radiology Survey",Survey,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Context,,,
+
+# ----------------------------- HOW TO USE -----------------------------
+# 1) Open this CSV in Microsoft Excel (Data > From Text/CSV, comma delimiter).
+# 2) Fill one row per candidate paper.
+# 3) Use 1-5 scales consistently:
+#    1 = very poor / very low fit, 3 = moderate, 5 = excellent fit.
+# 4) Suggested weighted score (compute in Excel, optional):
+#    FinalWeightedScore =
+#      0.20*RQ1Fit + 0.20*RQ2Fit + 0.10*RQ3Fit + 0.10*RQ4Fit + 0.10*RQ5Fit +
+#      0.10*ScopeFitToThesis + 0.10*DataAccessFeasibility + 0.05*ComputeFeasibility +
+#      0.05*MethodClarity
+# 5) DecisionStatus values: Candidate / Reproduce / Drop / Context-only.
+# 6) Target outcome for M1: choose 1-2 papers with strongest rationale.
