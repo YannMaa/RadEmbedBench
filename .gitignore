@@ -38,29 +38,34 @@ venv/
 *.bin
 
 # --- Embeddings / outputs (NEVER commit) ---
-outputs/
-results/raw/
-results/runs/
-lightning_logs/
-wandb/
-.codecarbon/
-emissions.csv
-multirun/
+# Anchored to repo root so they don't accidentally match nested package
+# directories like radembedbench/outputs/ if one ever exists.
+/outputs/
+/results/raw/
+/results/runs/
+/lightning_logs/
+/wandb/
+/.codecarbon/
+/emissions.csv
+/multirun/
 
 # Track only curated final tables.
-!results/summary/
-!results/summary/**
+!/results/summary/
+!/results/summary/**
 
 # --- Datasets / patient data (NEVER commit) ---
+# File patterns are intentionally unanchored — they're safe to match anywhere.
 *.dcm
 *.nii
 *.nii.gz
 *.mhd
 *.raw
-data/
-raw_data/
-processed_data/
 *.csv.gz
+# Directory names are anchored to the repo root so the package directory
+# `radembedbench/data/` is NOT shadowed by the top-level `data/` ignore.
+/data/
+/raw_data/
+/processed_data/
 
 # DVC-tracked data references are committed (.dvc files), but caches are not.
 .dvc/cache/
@@ -69,7 +74,7 @@ processed_data/
 
 # --- Hydra ---
 .hydra/
-hydra_outputs/
+/hydra_outputs/
 
 # --- Containers ---
 *.sif
@@ -84,7 +89,7 @@ hydra_outputs/
 !.env.example
 *.pem
 *.key
-secrets/
+/secrets/
 
 # --- Editor / OS ---
 .DS_Store
@@ -113,5 +118,5 @@ thesis/*.toc
 notebooks/_scratch/
 
 # --- Project-specific ---
-PHI/
+/PHI/
 *.phi.*

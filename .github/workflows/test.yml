@@ -33,6 +33,13 @@ jobs:
           uv run python --version
           uv run pytest --version
 
+      - name: Verify package importability
+        # Catches the case where a subpackage is silently excluded from the
+        # wheel (e.g. via .gitignore) before pytest collection masks it as
+        # a generic ImportError. Fails fast with a clear list of missing pieces.
+        run: |
+          uv run python -c "from radembedbench import data, models, embeddings, evals, reporting, stats, utils; print('package OK')"
+
       - name: Pytest
         run: uv run pytest -q
 

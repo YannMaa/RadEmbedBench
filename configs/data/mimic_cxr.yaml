@@ -1,0 +1,11 @@
+# Stub for Phase 2. Filled in once the MIMIC-CXR DUA is approved and the
+# patient-level splits + manifest hashes are committed via DVC.
+name: mimic_cxr
+split: train
+status: stub_phase2
+notes: |-
+  Phase 2 fields (do not commit yet):
+    image_root: ${paths.data_dir}/mimic-cxr-jpg/files
+    reports_root: ${paths.data_dir}/mimic-cxr-reports
+    split_csv: ${paths.data_dir}/mimic-cxr-jpg/splits.csv
+    chexpert_labels: ${paths.data_dir}/mimic-cxr-jpg/mimic-cxr-2.0.0-chexpert.csv

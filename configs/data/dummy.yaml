@@ -1,0 +1,7 @@
+_target_: radembedbench.data.dummy.DummyImageDataset
+name: dummy
+split: train
+n_samples: 16
+image_size: 32
+n_classes: 4
+seed: ${seed}
