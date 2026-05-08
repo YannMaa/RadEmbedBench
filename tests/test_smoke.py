@@ -2,24 +2,27 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+
+import radembedbench
+from radembedbench import data, embeddings, evals, models, reporting, stats, utils
+from radembedbench.data import DummyImageDataset
+from radembedbench.embeddings import EmbeddingArtifact
+from radembedbench.models import DummyEmbedder
+from radembedbench.utils import capture_hardware, init_run, seed_everything
 
 
 def test_package_imports() -> None:
-    import radembedbench
-
     assert radembedbench.__version__
 
 
 def test_subpackage_imports() -> None:
-    from radembedbench import data, embeddings, evals, models, reporting, stats, utils
-
     assert all(m is not None for m in (data, embeddings, evals, models, reporting, stats, utils))
 
 
 def test_seed_everything_is_deterministic() -> None:
-    from radembedbench.utils import seed_everything
-
     seed_everything(123, deterministic=True)
     a = np.random.rand(4)
     seed_everything(123, deterministic=True)
@@ -28,8 +31,6 @@ def test_seed_everything_is_deterministic() -> None:
 
 
 def test_dummy_dataset_round_trip() -> None:
-    from radembedbench.data import DummyImageDataset
-
     ds = DummyImageDataset(n_samples=8, image_size=16, n_classes=3, seed=7)
     assert len(ds) == 8
     assert len(list(ds)) == 8
@@ -38,9 +39,6 @@ def test_dummy_dataset_round_trip() -> None:
 
 
 def test_dummy_embedder_shapes_and_finiteness() -> None:
-    from radembedbench.data import DummyImageDataset
-    from radembedbench.models import DummyEmbedder
-
     ds = DummyImageDataset(n_samples=6, image_size=16, seed=0)
     embedder = DummyEmbedder(embedding_dim=32, seed=0)
     images = [s.extra["image"] for s in ds]
@@ -50,8 +48,6 @@ def test_dummy_embedder_shapes_and_finiteness() -> None:
 
 
 def test_hardware_capture_does_not_raise() -> None:
-    from radembedbench.utils import capture_hardware
-
     hw = capture_hardware()
     assert hw.hostname
     assert hw.platform
@@ -60,10 +56,6 @@ def test_hardware_capture_does_not_raise() -> None:
 
 def test_run_context_offline() -> None:
     """``init_run`` must not crash when W&B is disabled and codecarbon is off."""
-    from pathlib import Path
-
-    from radembedbench.utils import init_run
-
     ctx = init_run(
         name="unit-test",
         config={"foo": "bar"},
@@ -79,8 +71,6 @@ def test_run_context_offline() -> None:
 
 
 def test_artifact_save_round_trip(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from radembedbench.embeddings import EmbeddingArtifact
-
     art = EmbeddingArtifact(
         embeddings=np.zeros((3, 4), dtype=np.float32),
         sample_ids=["a", "b", "c"],

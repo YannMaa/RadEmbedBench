@@ -145,6 +145,11 @@ ignore = [
 "tests/*" = ["B011"]
 "scripts/*" = ["B008"]
 
+[tool.ruff.lint.isort]
+# Pin first-party detection so isort grouping is deterministic across hosts
+# (avoids ruff inferring `radembedbench` differently on CI vs local).
+known-first-party = ["radembedbench", "scripts"]
+
 [tool.black]
 line-length = 100
 target-version = ["py311"]

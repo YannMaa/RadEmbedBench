@@ -16,7 +16,7 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Print tool versions
+      - name: Print uv version
         run: uv --version
 
       - name: Set up Python
@@ -24,6 +24,12 @@ jobs:
 
       - name: Install dev deps
         run: uv sync --frozen --extra dev
+
+      - name: Print tool versions
+        run: |
+          uv run python --version
+          uv run ruff --version
+          uv run black --version
 
       - name: Ruff
         run: uv run ruff check radembedbench scripts tests

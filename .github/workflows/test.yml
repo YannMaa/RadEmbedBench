@@ -19,16 +19,19 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Print tool versions
-        run: |
-          uv --version
-          uv python list --only-installed || true
+      - name: Print uv version
+        run: uv --version
 
       - name: Set up Python
         run: uv python install 3.11
 
       - name: Install deps (CPU + dev)
         run: uv sync --frozen --extra cpu --extra dev
+
+      - name: Print tool versions
+        run: |
+          uv run python --version
+          uv run pytest --version
 
       - name: Pytest
         run: uv run pytest -q
