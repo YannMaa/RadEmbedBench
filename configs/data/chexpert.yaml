@@ -1,0 +1,14 @@
+# CheXpert dataset configuration for CBMIR benchmark.
+# Data source: Stanford AIMI (https://stanfordaimi.azurewebsites.net/datasets/chexpert)
+# Split CSVs: https://doi.org/10.5281/zenodo.11196400
+#
+# HPC usage: override data_root and csv_dir via --config-override or environment.
+# Local usage: construction succeeds; iteration raises FileNotFoundError (lazy guard).
+
+_target_: radembedbench.data.chexpert.CheXpertCBMIR
+
+name: chexpert
+data_root: ${oc.env:CHEXPERT_ROOT,null}      # Set CHEXPERT_ROOT=/path/to/CheXpert on HPC
+csv_dir: ${oc.env:CBMIR_CSV_DIR,null}         # Set CBMIR_CSV_DIR=/path/to/cbmir_splits
+split: train                                   # train | val | test
+image_size: 224                                # BiomedCLIP input size; override per model

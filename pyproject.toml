@@ -83,6 +83,12 @@ reporting = [
     "bert-score>=0.3.13",
 ]
 
+# Nearest-neighbour index for CBMIR retrieval benchmark.
+# Use faiss-cpu everywhere; on HPC the admin may swap this for faiss-gpu manually.
+retrieval = [
+    "faiss-cpu>=1.8",
+]
+
 # Data versioning (used in Phase 2). Kept separate to avoid heavy deps in CI.
 dvc = [
     "dvc>=3.50",
@@ -107,6 +113,9 @@ radembedbench-embed = "scripts.embed:main"
 radembedbench-probe = "scripts.probe:main"
 radembedbench-retrieve = "scripts.retrieve:main"
 radembedbench-report = "scripts.report:main"
+radembedbench-cbmir = "scripts.run_cbmir:main"
+radembedbench-medfmc = "scripts.run_medfmc:main"
+radembedbench-intrinsic = "scripts.run_intrinsic:main"
 
 [build-system]
 requires = ["hatchling>=1.24"]
@@ -137,8 +146,11 @@ select = [
     "RUF",
 ]
 ignore = [
-    "E501",  # line length handled by black
-    "B008",  # mutable default args (Hydra configs)
+    "E501",   # line length handled by black
+    "B008",   # mutable default args (Hydra configs)
+    "RUF001", # string contains ambiguous unicode (× and − are valid in scientific notation)
+    "RUF002", # docstring contains ambiguous unicode (math symbols are intentional)
+    "RUF003", # comment contains ambiguous unicode (math symbols are intentional)
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -166,7 +178,9 @@ exclude = ["build", "dist", ".venv", "notebooks", "thesis"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra --strict-markers"
-testpaths = ["tests"]
+# Run unit tests only by default to avoid faiss/torch segfault on macOS Apple Silicon.
+# Use `make test` to run all suites sequentially, or `make test-integration` for smoke+config.
+testpaths = ["tests/unit"]
 markers = [
     "slow: marks tests as slow (deselect with -m 'not slow')",
     "gpu: tests that require an NVIDIA GPU",

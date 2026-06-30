@@ -1,0 +1,22 @@
+# MedFMC benchmark evaluation configuration.
+# Reference: Wang et al. 2023 — Table 2 (few-shot mAP and AUC).
+# Published target: VPT Swin-B 10-shot mAP = 19.01 (our Meta-Baseline will differ).
+
+benchmark: medfmc
+
+# Shot counts for the evaluation curve.
+shot_counts: [1, 5, 10]
+
+# Number of independent random repeats per shot count.
+n_repeats: 10
+
+# Base random seed; repeat i uses seed + i.
+seed: 42
+
+# Output paths.
+output_dir: ${paths.results}/repro/medfmc/${model.name}
+
+# Preprocessing: no global centering for few-shot classification.
+# Centering is not applied because we want the raw representation distances
+# used for centroid computation to be meaningful globally.
+preprocessing: none

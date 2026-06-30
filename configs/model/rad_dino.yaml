@@ -1,9 +1,21 @@
-# Stub. Fill in during Phase 2 once HF gated access is granted.
+# RAD-DINO ViT-L/14 — stub, HPC-ready.
+# Reference: Pérez-García et al. 2025, https://arxiv.org/abs/2401.10815
+# HF:        https://huggingface.co/microsoft/rad-dino (gated access)
+#
+# encode_images() raises NotImplementedError until the HPC implementation
+# is completed. Metadata is accurate and final.
+
+_target_: radembedbench.models.rad_dino.RadDINOEmbedder
+
 name: rad_dino
 hf_repo: microsoft/rad-dino
 revision: main
 embedding_dim: 768
 pooling: cls
 image_size: 518
-license: MSR-LA (research only, see model card)
-status: stub_phase2
+license: MSR-LA — research only (verify against model card before publication)
+pretrained_on: "838K radiology images (7 modalities, multi-center)"
+
+# RadDINOEmbedder constructor kwargs.
+device: auto
+batch_size: 32       # ViT-L with 518×518 inputs is memory-heavy; reduce if needed

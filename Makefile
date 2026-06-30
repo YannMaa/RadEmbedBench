@@ -12,9 +12,10 @@ UV ?= uv
 # Auto-pick the right uv extras based on the host OS. Override on the CLI
 # if needed: `make env EXTRAS="--extra gpu --extra tracking"`.
 ifeq ($(shell uname -s),Darwin)
-    DEFAULT_EXTRAS := --extra cpu --extra dev --extra tracking --extra stats
+    # faiss-cpu is included for local unit-test coverage of the retrieval benchmark.
+    DEFAULT_EXTRAS := --extra cpu --extra dev --extra tracking --extra stats --extra retrieval
 else
-    DEFAULT_EXTRAS := --extra gpu --extra dev --extra tracking --extra stats --extra medvlm
+    DEFAULT_EXTRAS := --extra gpu --extra dev --extra tracking --extra stats --extra medvlm --extra retrieval
 endif
 EXTRAS ?= $(DEFAULT_EXTRAS)
 
@@ -60,11 +61,18 @@ format:  ## Auto-format with ruff + black.
 type:  ## Run mypy.
 	$(UV) run mypy radembedbench
 
-test:  ## Run pytest (CPU only).
-	WANDB_MODE=disabled $(UV) run pytest -q
+test:  ## Run pytest (unit tests + integration tests, sequentially to avoid faiss/torch conflict).
+	WANDB_MODE=disabled $(UV) run pytest -q tests/unit/
+	WANDB_MODE=disabled $(UV) run pytest -q tests/test_configs.py tests/test_smoke.py
 
-test-cov:  ## Run pytest with coverage.
-	WANDB_MODE=disabled $(UV) run pytest --cov=radembedbench --cov-report=term-missing
+test-unit:  ## Run unit tests only (no torch, fast).
+	WANDB_MODE=disabled $(UV) run pytest -q tests/unit/
+
+test-integration:  ## Run integration tests only (smoke + config).
+	WANDB_MODE=disabled $(UV) run pytest -q tests/test_configs.py tests/test_smoke.py
+
+test-cov:  ## Run pytest with coverage (unit tests only to avoid faiss/torch segfault on macOS).
+	WANDB_MODE=disabled $(UV) run pytest --cov=radembedbench --cov-report=term-missing tests/unit/
 
 precommit-install:  ## Install pre-commit hooks.
 	$(UV) run pre-commit install

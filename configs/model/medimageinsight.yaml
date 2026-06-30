@@ -1,7 +1,20 @@
-# Stub. Fill in during Phase 2 once distribution channel + license are confirmed.
+# MedImageInsight — stub, HPC-ready.
+# Reference: Codella et al. 2024, https://arxiv.org/abs/2405.16130
+# Distribution: verify current access path (Azure AI or Hugging Face).
+#
+# encode_images() raises NotImplementedError until the HPC implementation
+# is completed and license is confirmed.
+
+_target_: radembedbench.models.medimageinsight.MedImageInsightEmbedder
+
 name: medimageinsight
-embedding_dim: 1024
-pooling: mean
+embedding_dim: 512
+pooling: cls
 image_size: 224
-license: TBD (verify before publication)
-status: stub_phase2
+license: Microsoft Research License — verify current terms before publication
+pretrained_on: "1M+ radiology images with paired reports (multi-modality)"
+
+# MedImageInsightEmbedder constructor kwargs.
+revision: main
+device: auto
+batch_size: 64

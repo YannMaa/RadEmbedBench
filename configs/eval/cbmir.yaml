@@ -1,0 +1,20 @@
+# CBMIR benchmark evaluation configuration.
+# Reference: Denner et al. 2025 — Section 3.2 (Retrieval Setup).
+# Published target: BiomedCLIP micro P@1 = 0.594 on CheXpert test split.
+
+benchmark: cbmir
+
+# Precision@k values to evaluate (Denner et al. protocol).
+k_values: [1, 3, 5, 10]
+
+# kNN classifier k (validated on val split).
+knn_k: 5
+
+# Gallery sizes for index-size ablation (samples per class).
+ablation_sizes: [5, 10, 20, 50, 100, 200, 500, 1000, 3000]
+
+# Output paths (HPC writes results here; model_id is injected at runtime).
+output_dir: ${paths.results}/repro/cbmir/${model.name}
+
+# Preprocessing: L2 normalize only (Denner et al. protocol — no centering).
+preprocessing: retrieval

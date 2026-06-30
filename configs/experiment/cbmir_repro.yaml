@@ -1,0 +1,17 @@
+# @package _global_
+# Pilot CBMIR reproduction experiment: BiomedCLIP on CheXpert.
+# Run: uv run python scripts/run_cbmir.py +experiment=cbmir_repro
+# HPC: sbatch scripts/slurm/cbmir_repro.sbatch (MODEL=biomedclip by default)
+
+defaults:
+  - /model: biomedclip
+  - /data: chexpert
+  - /eval: cbmir
+  - _self_
+
+experiment:
+  name: cbmir_repro_biomedclip
+  description: "CBMIR reproduction — BiomedCLIP pilot on CheXpert"
+  phase: phase2_reproduction
+
+seed: 42

@@ -1,8 +1,18 @@
-# Stub. Fill in during Phase 2.
+# BiomedCLIP ViT-B/16 — pilot model for Phase 2 reproduction.
+# Reference: Zhang et al. 2023, https://arxiv.org/abs/2209.01444
+# GitHub:    https://github.com/microsoft/BiomedCLIP
+
+_target_: radembedbench.models.biomedclip.BiomedCLIPEmbedder
+
 name: biomedclip
 hf_repo: microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224
+revision: main
 embedding_dim: 512
 pooling: cls
 image_size: 224
-license: MIT (see model card; verify version)
-status: stub_phase2
+license: MIT (verify against current model card before publication)
+pretrained_on: "15M biomedical image-text pairs from PubMed Central"
+
+# BiomedCLIPEmbedder constructor kwargs.
+device: auto         # auto selects CUDA > MPS > CPU
+batch_size: 64       # reduce if OOM on HPC

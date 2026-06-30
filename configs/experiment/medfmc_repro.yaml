@@ -1,0 +1,17 @@
+# @package _global_
+# Pilot MedFMC reproduction experiment: BiomedCLIP on ChestDR.
+# Run: uv run python scripts/run_medfmc.py +experiment=medfmc_repro
+# HPC: sbatch scripts/slurm/medfmc_repro.sbatch (MODEL=biomedclip by default)
+
+defaults:
+  - /model: biomedclip
+  - /data: medfmc_chest
+  - /eval: medfmc
+  - _self_
+
+experiment:
+  name: medfmc_repro_biomedclip
+  description: "MedFMC reproduction — BiomedCLIP pilot on ChestDR"
+  phase: phase2_reproduction
+
+seed: 42
