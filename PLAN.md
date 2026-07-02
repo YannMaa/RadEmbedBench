@@ -1,113 +1,136 @@
 # PLAN.md — RadEmbedBench Master Thesis
 
-This file is the canonical, in-repo plan. The detailed checklist that drives
-it lives in
-[`cursor_master_thesis_checklist_for_mach.md`](cursor_master_thesis_checklist_for_mach.md);
-this PLAN.md tracks the *implementation* state phase by phase.
+Canonical implementation tracker. The detailed research protocol lives in
+[`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md); a quick project
+overview (benchmarks, models, datasets) lives in [`docs/README.md`](docs/README.md).
 
 ## Phases at a glance
 
 ```mermaid
 flowchart LR
-    p0[Phase 0: Setup and Governance] --> p1[Phase 1: Lit Review and Benchmark Selection]
-    p1 --> p2[Phase 2: Reproduction and Validation]
-    p2 --> gate{Phase 3 Decision Gate}
-    gate -->|Option A| p3a[Phase 3A: Bayesian Meta-Regression]
-    gate -->|Option B| p3b[Phase 3B: Medical Framework Extension]
-    p3a --> sub[Submission]
+    p0["Phase 0\nSetup & Governance ✅"] --> p1["Phase 1\nLit Review & Benchmark Selection ✅"]
+    p1 --> p2["Phase 2\nReproduction & Validation 🔄"]
+    p2 --> gate{"Phase 3\nDecision Gate"}
+    gate -->|Option A| p3a["Phase 3A\nBayesian Meta-Regression"]
+    gate -->|Option B| p3b["Phase 3B\nMedical Framework Extension"]
+    p3a --> sub["Submission"]
     p3b --> sub
 ```
 
-## Phase 0 — Setup & Governance (weeks 1-2) — DONE
+---
 
-Implemented in this commit. Covers checklist points 0.1 (Code Hygiene) and
-0.2 (Ethics, Licensing, Governance).
+## Phase 0 — Setup & Governance — DONE ✅
 
 ### 0.1 Code & Reproducibility
 
-- [x] Mono-repo skeleton: `radembedbench/{data,models,embeddings,evals,reporting,stats,utils}`.
-- [x] Typed base interfaces (`BaseDataset`, `BaseEmbedder`, `EmbeddingExtractor`,
-      `IntrinsicMetric`, `BaseProbe`, `BaseRetrievalEvaluator`, `BaseReportingProxy`).
-- [x] Reproducibility: [pyproject.toml](pyproject.toml), `uv.lock`,
-      [Dockerfile](Dockerfile), [apptainer.def](apptainer.def),
-      [Makefile](Makefile) (`env / smoke / lint / test / embed / slurm-smoke / ...`).
-- [x] Hydra config tree with `data/`, `model/`, `eval/`, `tracking/`, `paths/`,
-      `experiment/` groups; smoke composition validated.
-- [x] Experiment tracking: [`radembedbench/utils/tracking.py`](radembedbench/utils/tracking.py)
-      logs git SHA, resolved config, hardware fingerprint, and codecarbon
-      emissions. Embeddings + reports are NEVER transmitted.
-- [x] Deterministic seeds in [`radembedbench/utils/seeds.py`](radembedbench/utils/seeds.py).
-- [x] Pre-commit ([.pre-commit-config.yaml](.pre-commit-config.yaml)),
-      CI ([.github/workflows/](.github/workflows/)),
-      pytest ([tests/](tests/)) — all green locally.
-- [x] DVC initialised with a local-remote stub
-      ([.dvc/config](.dvc/config), [.dvcignore](.dvcignore)).
-- [x] [.env.example](.env.example) + [docs/secrets.md](docs/secrets.md).
+- [x] Mono-repo skeleton: `radembedbench/{data,models,benchmarks,preprocessing,embeddings,evals,reporting,stats,utils}`
+- [x] Typed base interfaces (`BaseDataset`, `BaseEmbedder`, `EmbeddingExtractor`, `IntrinsicMetric`, `BaseProbe`, `BaseRetrievalEvaluator`, `BaseReportingProxy`)
+- [x] Reproducibility: [pyproject.toml](pyproject.toml), `uv.lock`, [Dockerfile](Dockerfile), [apptainer.def](apptainer.def), [Makefile](Makefile)
+- [x] Hydra config tree with `data/`, `model/`, `eval/`, `tracking/`, `paths/`, `experiment/` groups; smoke composition validated
+- [x] Experiment tracking: git SHA, resolved config, hardware fingerprint, codecarbon emissions
+- [x] Deterministic seeds in [`radembedbench/utils/seeds.py`](radembedbench/utils/seeds.py)
+- [x] Pre-commit, CI ([.github/workflows/](.github/workflows/)), pytest — all green locally
+- [x] DVC initialised with local-remote stub
+- [x] [.env.example](.env.example) + [docs/secrets.md](docs/secrets.md)
 
 ### 0.2 Ethics, Licensing, Governance
 
-- [x] Onboarding checklist [`docs/onboarding.md`](docs/onboarding.md).
-- [x] Dataset-access tracker [`docs/data_access.md`](docs/data_access.md).
-- [x] License table [`docs/licenses.md`](docs/licenses.md).
-- [x] Compute budget memo [`docs/compute_budget.md`](docs/compute_budget.md).
-- [x] Non-clinical-use statement draft
-      [`docs/non_clinical_use.md`](docs/non_clinical_use.md).
-- [x] Model cards: MedImageInsight, RAD-DINO, BiomedCLIP, NV-Reason-CXR-3B.
-- [x] Data cards: MIMIC-CXR-JPG, CheXpert, NIH ChestX-ray14, PadChest,
-      VinDr-CXR, OpenI, RSNA Pneumonia, SIIM-ACR Pneumothorax.
-- [x] Benchmark-selection memo template [`docs/benchmark_selection.md`](docs/benchmark_selection.md).
+- [x] Onboarding checklist [`docs/onboarding.md`](docs/onboarding.md)
+- [x] Dataset-access tracker [`docs/data_access.md`](docs/data_access.md)
+- [x] License table [`docs/licenses.md`](docs/licenses.md)
+- [x] Compute budget memo [`docs/compute_budget.md`](docs/compute_budget.md)
+- [x] Non-clinical-use statement [`docs/non_clinical_use.md`](docs/non_clinical_use.md)
+- [x] Model cards: MedImageInsight, RAD-DINO, BiomedCLIP, NV-Reason-CXR-3B
+- [x] Data cards: MIMIC-CXR-JPG, CheXpert, NIH ChestX-ray14, PadChest, VinDr-CXR, OpenI, RSNA Pneumonia, SIIM-ACR Pneumothorax
 
-### Things only the human can do (tracked in [docs/onboarding.md](docs/onboarding.md))
+### Human-only tasks (tracked in [docs/onboarding.md](docs/onboarding.md))
 
-- [ ] PhysioNet credentialing + CITI training (2-4 weeks).
-- [ ] MIMIC-CXR-JPG + VinDr-CXR DUAs.
-- [ ] HuggingFace gated-model access (RAD-DINO etc.).
-- [ ] NGC EULA for NV-Reason-CXR-3B.
-- [ ] CheXpert / PadChest / NIH / OpenI / RSNA / SIIM access.
-- [ ] HPC compute account, SLURM quotas, Apptainer availability.
-- [ ] W&B account + project; OSF account for pre-registration.
-- [ ] Supervisor sync: repo visibility, LaTeX template, Phase-3 decision-gate criteria.
+- [ ] PhysioNet credentialing + CITI training (2-4 weeks)
+- [ ] MIMIC-CXR-JPG + VinDr-CXR DUAs
+- [ ] HuggingFace gated-model access (RAD-DINO, MedImageInsight)
+- [ ] CheXpert / NIH / OpenI / RSNA / SIIM access
+- [ ] HPC compute account, SLURM quotas, Apptainer availability
+- [ ] W&B account + project; OSF account for pre-registration
+- [ ] Supervisor sync: repo visibility, LaTeX template, Phase-3 decision-gate criteria
 
-## Phase 1 — Literature Review & Benchmark Selection (Month 1-2, M1)
+---
 
-Will be implemented next. High-level deliverables:
+## Phase 1 — Literature Review & Benchmark Selection — DONE ✅
 
-- [ ] Systematic literature review (PRISMA-leichte) chapter draft.
-- [ ] Concept matrix (Embedding-KPI × theory × code).
-- [ ] Benchmark-selection memo finalised in
-      [`docs/benchmark_selection.md`](docs/benchmark_selection.md) (≥ 1 reproduction candidate).
-- [ ] LaTeX thesis template + BibTeX skeleton checked in under `thesis/`.
+*Completed. Output artifacts: [`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md), [`docs/README.md`](docs/README.md).*
 
-## Phase 2 — Reproduction & Validation (Month 2-4, M2)
+- [x] Systematic literature review — key papers read, concept matrix drafted
+- [x] Benchmark selection: **MedFMC** (Wang et al. 2023) + **CBMIR** (Denner et al. 2025) chosen; MIEB out of scope
+- [x] Decision rationale documented in [`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md)
+- [x] Model selection: BiomedCLIP (pilot), RAD-DINO, MedImageInsight, NV-Reason-CXR-3B (optional)
+- [x] Dataset selection: CheXpert (CBMIR), ChestDR / NIH ChestX-ray14 (MedFMC); MIMIC-CXR / CheXpert Plus for Phase 3
 
-- [ ] Concrete `BaseDataset` loaders for MIMIC-CXR, CheXpert, NIH ChestX-ray14,
-      PadChest, VinDr-CXR, OpenI, RSNA, SIIM-ACR.
-- [ ] Concrete `BaseEmbedder` wrappers for the four core models + general
-      baselines (DINOv2, CLIP, OpenCLIP, ImageNet-ViT).
-- [ ] Full intrinsic suite (linear-probe, kNN, silhouette, IsoScore, RankMe,
-      effective rank, TwoNN, alignment/uniformity, hubness, IRS, Vendi).
-- [ ] Extrinsic suite (linear / MLP / kNN / LoRA probes; shot curves with 5-10 seeds).
-- [ ] Reproduction-vs-published table + Δ% with 95 % CIs.
-- [ ] Pre-registration of Phase-3 hypotheses on OSF.
+---
 
-## Phase 3 — Novel Contribution (Month 4-6, M3)
+## Phase 2 — Reproduction & Validation — IN PROGRESS 🔄
 
-Branch decision after the M2 gate. **Option A** (Bayesian meta-regression with
-horseshoe priors) or **Option B** (medical framework extension with
-anatomical-consistency, pathology-aware retrieval, RadGraph-F1).
+### Done — commit `669d678`, branch `dev_reproduction`
 
-## Querschnitts-Anforderungen (parallel to all phases)
+- [x] **Preprocessing module** (`radembedbench/preprocessing/transforms.py`): `center`, `l2_normalize`, ABTT, `Pipeline` enum (RETRIEVAL vs GEOMETRY)
+- [x] **CBMIR benchmark** (`radembedbench/benchmarks/cbmir/`): FAISS cosine index, `precision_at_k` (micro + macro), `knn_classify`, `linear_probe_eval`, `index_size_ablation`
+- [x] **MedFMC benchmark** (`radembedbench/benchmarks/medfmc/`): `sample_support_set` (patient-disjoint), `compute_class_centroids`, `cosine_predict`, `run_shot_curve` (1/5/10-shot × 10 repeats), `mean_average_precision`, `per_class_auc`
+- [x] **Intrinsic geometry metrics** (`radembedbench/evals/intrinsic/metrics.py`): RankMe, IsoScore, isotropy_mu, hubness_stats, linear_separability, class_separation, healthy_path_separation
+- [x] **Dataset loaders**: `CheXpertCBMIR` + `MedFMCChestDataset` with lazy-loading guards
+- [x] **Model wrappers**: `BiomedCLIPEmbedder` (fully implemented); `RadDINOEmbedder` + `MedImageInsightEmbedder` (stubs for HPC)
+- [x] **End-to-end scripts**: `scripts/run_cbmir.py`, `scripts/run_medfmc.py`, `scripts/run_intrinsic.py` (registered as `uv run` entry points)
+- [x] **SLURM scripts** parameterised by `MODEL=`: `cbmir_repro.sbatch`, `medfmc_repro.sbatch`, `intrinsic_stream1.sbatch`
+- [x] **Hydra configs**: data/chexpert, data/medfmc_chest, eval/cbmir, eval/medfmc, eval/intrinsic_full, experiment/cbmir_repro, experiment/medfmc_repro
+- [x] **Tests**: 68 unit tests (TDD-first) + 9 integration tests — all passing; linter clean
+- [x] `notebooks/results_overview.ipynb` — comparison notebook vs published baselines
+- [x] `docs/RESEARCH_BRIEF.md` — canonical research protocol with GitHub refs and phase tracking
 
-- [ ] Bootstrap 95 % CIs, paired McNemar / Wilcoxon, Holm-Bonferroni.
-- [ ] Effect sizes (Cohen's d, Cliff's δ).
-- [ ] ≥ 3 seeds for every probe run.
-- [ ] Public code release after submission (license-permitting).
-- [ ] Compute / CO2 transparency table.
+### Remaining — requires HPC + data access
+
+- [ ] Obtain CheXpert CBMIR gallery/query split (Denner et al. 2025 Zenodo)
+- [ ] Obtain MedFMC ChestDR `.txt` split files (Wang et al. 2023)
+- [ ] Complete RAD-DINO wrapper (`radembedbench/models/rad_dino.py`) on HPC
+- [ ] Complete MedImageInsight wrapper (`radembedbench/models/medimageinsight.py`) on HPC
+- [ ] Run BiomedCLIP pilot — CBMIR: verify micro P@1 ≈ 0.594
+- [ ] Run BiomedCLIP pilot — MedFMC: verify mAP (1/5/10-shot) ≈ 13.14 / 17.05 / 19.01 %
+- [ ] Run BiomedCLIP pilot — Stream 1 intrinsic geometry
+- [ ] Run RAD-DINO + MedImageInsight — all three eval streams
+- [ ] Compile reproduction-vs-published table (Δ%, 95 % CIs, discrepancy memo)
+- [ ] Implement Stream 2 — data-free / synthetic inputs
+- [ ] Implement Stream 3 — perturbation consistency
+- [ ] Pre-registration of Phase-3 hypotheses on OSF (before M2 gate)
+
+---
+
+## Phase 3 — Novel Contribution — PLANNED
+
+Branch decision after the M2 gate.
+
+**Option A** (Bayesian meta-regression with horseshoe priors): build a
+long-format meta-dataset (model × metric × task × downstream_score), fit a
+hierarchical model in NumPyro/PyMC, and report posterior inclusion
+probabilities per KPI as the answer to RQ1.
+
+**Option B** (Medical framework extension): anatomical-consistency metric,
+pathology-aware retrieval (nDCG with clinical relevance), retrieval-augmented
+reporting proxy (RadGraph-F1, GREEN-Score), domain-specific MTEB-style
+leaderboard skeleton.
+
+---
+
+## Cross-cutting requirements (all phases)
+
+- [ ] Bootstrap 95 % CIs on every main metric (B ≥ 1000, paired when possible)
+- [ ] Paired tests between models: McNemar (classification), Wilcoxon signed-rank (continuous)
+- [ ] Multiple-testing correction: Holm-Bonferroni or Benjamini-Hochberg
+- [ ] Effect sizes: Cohen's d, Cliff's δ
+- [ ] ≥ 3 seeds for every probe run; mean ± std reported
+- [ ] Public code release after submission (license-permitting)
+- [ ] Compute / CO2 transparency table (codecarbon)
+
+---
 
 ## Maintenance
 
-When a phase is completed, mark its boxes here, link the corresponding
-results section, and stamp the git SHA. The plan-of-record is this file;
-the chat-style detailed checklist
-([`cursor_master_thesis_checklist_for_mach.md`](cursor_master_thesis_checklist_for_mach.md))
-is the source for ideas but not the source of truth for state.
+When a phase is completed, check all its boxes, link the results artifact, and
+stamp the git SHA. The backlog log in [`docs/backlog/`](docs/backlog/) records
+per-push change history for thesis writing reference.
