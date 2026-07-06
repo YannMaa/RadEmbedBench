@@ -1,13 +1,19 @@
-# MedFMC ChestDR dataset configuration.
+# MedFMC ChestDR dataset configuration — TRAIN split (few-shot support pool).
 # Images: NIH ChestX-ray14 (https://nihcc.app.box.com/v/ChestXray-NIHCC)
 # Split .txt files: https://github.com/openmedlab/MedFMC/tree/main/data_backup/chest
+#   -> train_20.txt (full 20-patient-per-class training split)
 #
 # HPC usage: override data_root and split_file via --config-override or environment.
 # Local usage: construction succeeds; iteration raises FileNotFoundError (lazy guard).
+#
+# Pair with configs/data/medfmc_chest_test.yaml for the disjoint official test
+# split — the MedFMC few-shot protocol samples support sets from THIS split
+# and evaluates on the fixed queries from the other.
 
 _target_: radembedbench.data.medfmc_chest.MedFMCChestDataset
 
 name: medfmc_chest
-data_root: ${oc.env:MEDFMC_ROOT,null}         # Set MEDFMC_ROOT=/path/to/ChestXray-NIHCC on HPC
-split_file: ${oc.env:MEDFMC_SPLIT,null}        # Set MEDFMC_SPLIT=/path/to/train_20.txt on HPC
-image_size: 384                                # MedFMC protocol: 384×384
+data_root: ${oc.env:MEDFMC_ROOT,null}                # Set MEDFMC_ROOT=/path/to/ChestXray-NIHCC on HPC
+split_file: ${oc.env:MEDFMC_SPLIT_TRAIN,null}         # Set MEDFMC_SPLIT_TRAIN=/path/to/train_20.txt on HPC
+split: train
+image_size: 384                                        # MedFMC protocol: 384×384

@@ -1,18 +1,23 @@
-"""End-to-end intrinsic geometry metrics runner (Stream 1).
+"""End-to-end intrinsic geometry metrics runner — Embedding Representation Geometry.
+
+(This track was previously called "Stream 1"; renamed for clarity. It is
+optional and independent of the CBMIR / MedFMC reproduction pipelines —
+run it only when you want geometry analysis for the thesis.)
 
 Pipeline:
     1. Load pre-extracted .npz embeddings.
     2. Apply GEOMETRY preprocessing: center (+ optional ABTT).
     3. Compute all configured geometry metrics.
-    4. Write results to results/stream1/{model_id}/metrics.json.
+    4. Write results to results/embedding_representation_geometry/{model_id}/metrics.json.
 
 Usage:
     uv run python scripts/run_intrinsic.py \
+        eval=embedding_representation_geometry \
         embeddings_npz=results/runs/.../embeddings_train.npz \
         model.name=biomedclip
 
 HPC:
-    sbatch scripts/slurm/intrinsic_stream1.sbatch
+    sbatch scripts/slurm/embedding_representation_geometry.sbatch
 """
 
 from __future__ import annotations
@@ -38,7 +43,7 @@ def main() -> None:
 @hydra.main(config_path="../configs", config_name="config", version_base="1.3")
 def _run(cfg: DictConfig) -> None:
     """Compute all intrinsic geometry metrics on pre-extracted embeddings."""
-    from radembedbench.evals.intrinsic.metrics import (
+    from radembedbench.evals.intrinsic import (
         class_separation,
         healthy_path_separation,
         hubness_stats,
@@ -104,8 +109,14 @@ def _run(cfg: DictConfig) -> None:
         results["hubness"] = {"value": result.value, "extras": result.extras}
         log.info("Hubness skewness = %.4f", result.value)
 
-    if labels is not None and labels.ndim == 1:
-        y = labels.astype(np.int64)
+    # Canonical .npz schema stores labels as (N, n_label_names) — one-hot for
+    # single-label datasets, multi-hot for multi-label ones. The label-based
+    # geometry metrics below assume a single dominant class per sample, so a
+    # multi-hot row is collapsed via argmax (dominant label). Older exports
+    # may still carry a flat (N,) integer array — both are supported.
+    if labels is not None:
+        labels = np.asarray(labels)
+        y = labels.argmax(axis=1).astype(np.int64) if labels.ndim == 2 else labels.astype(np.int64)
 
         if "linear_separability" in configured_metrics:
             n_folds = int(cfg.eval.get("linear_sep_n_folds", 5))
@@ -127,15 +138,17 @@ def _run(cfg: DictConfig) -> None:
             results["healthy_path_separation"] = {"value": result.value, "extras": result.extras}
             log.info("Healthy/Path separation margin = %.4f", result.value)
     else:
-        log.warning("No valid integer labels found in .npz — skipping label-dependent metrics.")
+        log.warning("No labels found in .npz — skipping label-dependent metrics.")
 
     # --- Write output ---
-    output_dir = Path(cfg.eval.get("output_dir", f"results/stream1/{cfg.model.name}"))
+    output_dir = Path(
+        cfg.eval.get("output_dir", f"results/embedding_representation_geometry/{cfg.model.name}")
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     metrics_path = output_dir / "metrics.json"
     with open(metrics_path, "w") as f:
         json.dump(results, f, indent=2, default=str)
-    log.info("Stream 1 metrics written to %s", metrics_path)
+    log.info("Embedding Representation Geometry metrics written to %s", metrics_path)
 
 
 if __name__ == "__main__":

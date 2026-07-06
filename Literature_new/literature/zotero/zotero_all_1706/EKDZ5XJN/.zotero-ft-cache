@@ -1,0 +1,367 @@
+2025-10-31
+Reasoning Visual Language Model for Chest X-Ray
+Analysis.
+Andriy Myronenko1, Dong Yang1, Baris Turkbey2, Mariam Aboian3, Sena Azamat4, Esra Akcicek5, Hongxu Yin1, Pavlo Molchanov1, Marc Edgar1, Yufan He1, Pengfei Guo1, Yucheng Tang1 and Daguang Xu1
+1NVIDIA, Santa Clara, CA, 2NIH/NCI, Bethesda, MD, 3CHOP/UPenn, Philadelphia, PA, 4Basaksehir Cam and Sakura City Hospital, Istanbul, Turkey, 5Lunenfeld-Tanenbaum Research Institute, Toronto, Canada
+Vision–language models (VLMs) have shown strong promise for medical image analysis, but most remain opaque, offering predictions without the transparent, stepwise reasoning clinicians rely on. We present a framework that brings chain-of-thought (CoT) reasoning to chest X-ray interpretation. Inspired by reasoningfirst training paradigms, our approach is designed to learn how experts reason—not just what they conclude—by aligning intermediate steps with observable image evidence and radiology workflow. Beyond accuracy, the explicit reasoning traces support clinical auditability: they reveal why a conclusion was reached, which alternatives were considered, and where uncertainty remains—enabling quality assurance, error analysis, and safer human–AI collaboration.
+Our model couples high-fidelity visual encoding with a two-stage training recipe: a reasoning-style supervised fine-tuning (SFT) followed by reinforcement learning (RL) that uses verifiable rewards over a list of X-ray abnormalities. The model outputs reasoning that mirrors radiologists’ systematic though process, uncertainty and differential diagnosis. In out-of-distribution evaluation, the approach achieves competitive multi-label classification while improving interpretability. In a reader study with expert radiologists, full reasoning traces increased confidence, supported error auditing, and reduced time to finalize reports. We release code and model NV-Reason-CXR-3B to facilitate community progress toward trustworthy, explainable AI in chest radiography and broader medical imaging tasks where reasoning quality is as critical as prediction quality.
+Github Code: https://github.com/NVIDIA-Medtech/NV-Reason-CXR
+Model: https://huggingface.co/nvidia/NV-Reason-CXR-3B
+1. Introduction
+Vision–language models (VLMs) are increasingly competitive on medical imaging tasks, yet many systems remain opaque: they generate labels or reports without revealing how conclusions were reached, limiting auditability, error analysis, and clinical trust [1]. Radiological expertise is more than a final label; it couples systematic visual search with differential diagnosis, uncertainty calibration, and synthesis into an actionable impression.
+We propose a framework that brings chain-of-thought (CoT) reasoning to chest radiography, producing human-interpretable reasoning steps. Inspired by reasoning-first training of DeepSeek-R1 [2], our approach combines a radiologist-style supervised fine-tuning (SFT) warm start with GRPO reinforcement learning (RL) and verifiable rewards defined over a list of chest X-ray abnormalities [3, 2, 4, 5].
+In an expert reader study, our AI-assisted reasoning increased confidence, supported targeted error auditing, and reduced time to finalize reports—particularly for abnormal cases. On out-of-distribution (OOD) evaluation using the CheXpert test set (with training on MIMIC-CXR), the model attains competitive multi-label classification while providing faithful rationales [6, 5].
+Our contributions are as follows:
+1. Reasoning for CXR via GRPO. We adapt GRPO to chest X-ray analysis by designing radiologyspecific reward functions over verifiable abnormality sets. This enables training with sparse, verifiable signals—without requiring dense human reasoning annotations.
+Corresponding author: amyronenko@nvidia.com © 2025 NVIDIA. All rights reserved.
+arXiv:2510.23968v2 [cs.CV] 30 Oct 2025
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+2. Expert reasoning annotations. We develop a lightweight system to collect high-quality reasoning traces from expert radiologists, capturing their internal thought processes during chest X-ray interpretation via a web-based interface. 3. Synthetic data for SFT. We introduce a pipeline to synthesize reasoning-style texts for SFT warm start from a set of expert annotations examples. Specifically, we rewrote ∼100k MIMIC-CXR reports [6] with LLMs to match the tone of expert-provided traces. 4. Open source. We release the model and training code to facilitate reproducibility and further work on trustworthy, auditable medical AI for chest radiography.
+2. Data collection
+2.1. Human annotations
+We enlisted several experienced radiologists to annotate their internal reasoning while reading chest X-ray cases. To support this, we developed an internal web platform that makes thought capture as seamless as possible. The platform provides automated voice recording, transcription, error correction, and optional translation into English.
+We used OpenAI’s whisper-large-v3 model to transcribe audio to text [7]. The system transcribes in the background; radiologists then review the transcript and edit if necessary. We observed frequent transcription errors, particularly for medical terminology. To mitigate this, we added a second pass using an LLM for domain-aware correction. We instructed the LLM that the text concerns chest X-ray radiology to bias corrections toward appropriate terms. This substantially reduced manual edits by radiologists, who previously had to fix spelling and terminology errors. For this correction stage we used the DeepSeek-V3-0324 LLM model [8].
+Our annotation team supported multilingual collaboration, with radiologists recording in English, Turkish, or Vietnamese. Although all participants possessed proficient English skills, they were encouraged to use their native languages similar to their clinical workflow. For non-English recordings, the platform offered automated translation into English, again incorporating radiology-specific context. We utilized the DeepSeek-V3-0324 LLM [8] for these translations.
+To promote consistency across annotations, we provided guidelines recommending a structured order for reviewing anatomical regions. While radiologists often develop individualized approaches (e.g., starting with soft tissues or lung fields), this guidance aimed to standardize the ground-truth data. The suggested sequence was as follows:
+1. Image quality, initial observations 2. Medical devices, catheters, ECG leads 3. Central airways (trachea, main bronchi) 4. Right lung: upper, middle, lower zones 5. Left lung: upper, lower zones 6. Mediastinum and hila 7. Cardiac silhouette/heart region 8. Upper abdomen 9. Bones 10. Summary: major findings and differentials
+We further instructed annotators to verbalize their internal thoughts as comprehensively as possible. Unlike standard X-ray reports, which are concise summaries typically spanning one page, we emphasized capturing all elements of reasoning, including hypotheses, visual observations, deliberations, uncertainties, and differential diagnoses. Explicit statements of uncertainty (e.g., unsure or uncertain) were encouraged to reflect authentic cognitive processes.
+We asked radiologists to sub-divide each case into short records corresponding to individual thoughts. Generally, each short record captured a distinct idea and/or a distinct anatomical region (e.g., right upper lung). Each record consisted of a paragraph (approximately 1–5 sentences).
+2
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+2.1.1. Annotation workflow.
+For each case, the annotation workflow is following:
+1. The radiologist starts a voice recording. The system automatically transcribes to text (auto-corrects and translates into English when necessary). 2. The annotator edits the text, verifies correctness, adds missing details, or deletes the record if needed. Sub-dividing into short records allows selective deletion and re-recording without affecting other segments. 3. The process repeats for subsequent recordings and transcripts. Each record could optionally include a bounding box. We provided tools to draw a bounding box over the X-ray to indicate the relevant region. For general statements (e.g., image quality or the final summary), no bounding box was required. For localized statements (e.g., heart region or a focal lesion), a bounding box was encouraged. We also captured mouse-pointer position during the recording. These spatial signals (bounding boxes and pointer movements) were not used for current model training and are reserved for future work. 4. The final record is generally a summary enumerating the most significant findings and potential differential diagnoses.
+On average, each full annotation comprised 10-20 records, totaling 7-12 minutes of audio and yielding approximately 1–2 pages of text representing the radiologist’s raw chain of thought.
+2.1.2. Image cohort and scale
+We selected a subset of frontal chest X-ray images from ChestX-ray14 due to its permissive license; all voice and text annotations correspond to these images [9]. We selected a diverse cohort of cases, including normal and abnormal studies. Data collection is ongoing; at the time of this model training (September 2025), we collected 100 human-annotated cases, roughly half from US based radiologists and half from international collaborators. An example of an annotated case text is following:
+3
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+An example of radiologist annotation text.
+We are looking at a PA chest X-ray. The quality of the study is fine. I see that the lung fields are not obscured by any additional structure.
+First, we will look for any devices. I see some sternal wires. Here you can see them as radiopacities. The patient probably had some major cardiac or cardiovascular surgery.
+We are now looking at the central air pathways. I see that the trachea is patent. Here we are seeing the indentation of the ascending aorta and the aortic arch on the distal third of the trachea. Additionally, both the right and left main bronchi appear patent.
+Next, we will evaluate the right upper lobe. The aeration of the right upper lobe is relatively normal. There is no consolidation, and there is no infiltration. However, I see some pleural irregularities at the apex on the right. Again, no evidence of a pneumothorax.
+Next, we will look at the right middle and right lower lobes. The aeration is normal. There is no infiltrate. There is no nodule or mass or evidence of pneumothorax.
+Now we are looking at the left upper lobe. The left upper lobe appears normal. There is no evidence of a nodule, mass, or pneumothorax.
+Now we are looking at the left lower lobe. Again, the visibility is limited. However, I do not see any nodule, mass, or infiltrate. I think there is some minor pleural effusion here. The costophrenic angle is obliterated on the left. The right hilum lesion shows some prominence of the lung vasculature, primarily the central vasculature. The left hilum is not well visualized because the cardiothoracic ratio of the patient increased significantly.
+Now we are looking at the heart and obviously the cardiothoracic ratio has increased. The heart is enlarged. There is cardiomegaly in this patient. In addition to that, there may be some pericardial effusion contributing to the increased cardiothoracic ratio. It is not easy to confirm from the chest X-ray, but this should also be considered.
+Now we are looking at the superior and middle mediastinum. As I mentioned, the aortic arch is prominent and I see some calcifications which are quite significant for underlying hypertension.
+We’re evaluating the pleura on the right and the costophrenic and cardiophrenic angles are open. There is no evidence of a pleural effusion on the right.
+As I mentioned before, on the left, the costophrenic angle is slightly obliterated. This is a significant finding for left-sided minor pleural effusion.
+Now we are looking at the imaged portions of the upper abdomen. You are seeing the gastric air. In addition to that, I see some small and large bowel air, which is normal. I don’t see any free air or free subdiaphragmatic air.
+The final evaluation will be for the bones. I do not see any evidence of a focal lesion or a fracture line in the imaged bones. As I mentioned before, I see the sternotomy wires. The patient likely had cardiothoracic surgery.
+Overall, to recap, this patient has significant cardiomegaly and shows signs of hypertension along with minor pleural effusion. This may be related to cardiac failure or chronic cardiac insufficiency.
+Although each human annotation is high quality, we needed more variability and data scale. To this end, we developed an approach to rewrite existing hospital reports in the style of our human reasoning annotations, thereby synthesizing additional reasoning-style data, which is described in the following section.
+2.2. Synthetic data
+Medical labeled data is scarce in general. It is even more pronounced in our scenario, where human internal thinking annotations are virtually nonexistent. We therefore designed a system to take advantage of our small set of high quality human labels to guide large-scale generation.
+We used X-ray report texts from MIMIC-CXR [10, 6] and instructed an LLM to rewrite each report to follow the style of our human reasoning annotations while remaining factual to the underlying report content. We used the GPT-OSS-120b model for rewriting [11]. Its large context window (up to 128k tokens) allowed us to include the human examples and detailed prompts alongside each source report. We prioritized MIMIC-CXR studies with more descriptive reports, as extremely short originals are difficult to expand meaningfully. A total of 100k reports were processed to create a synthetic reasoning dataset.
+4
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+Prompt template to re-write reports.
+• Re-write the following text so that it closely mimics the characteristics, language choices, implications of the Examples. • Use the same systematic, stepwise approach seen in the examples: view (PA or AP), quality assessment, medical devices, central airways, right lung (upper, middle, and lower lobes) and left lung (upper and lower lobes), pleura, mediastinum, hila, heart, upper abdomen, and bony structures. • Do not mention lateral views if present in the input report. • Comment both on the presence and absence of medical devices and abnormalities. • Use first-person narrative. • Use differential diagnoses blended into observations. • Direct address to the reader as in examples. • Remove all references to prior exams, converting any comparative language of prior exams into • End with a concise summary of the most significant findings and their possible clinical implications, without recommendations or comparisons to previous studies. • Output only the rewritten report, without any additional text, intro, titles, section headers, lists or bullet points.
+Conventional chest X-ray reports are typically concise (approximately 1–2 paragraphs). The rewritten versions expand to approximately 1–2 pages, adding structured narrative, explicit hypotheses, and rationale. While the LLM attempts to remain factual to the source report, added verbosity can introduce noise (e.g., mild speculation). Our premise is that diversity and volume help the model learn robust reasoning patterns despite this noise. We used these 100k synthetic cases for the first training stage of our VLM.
+An example of an input X-ray report and the rewritten synthetic data is following:
+Input chest X-ray report text.
+EXAMINATION: CHEST (PA AND LAT) INDICATION: Evaluate right-sided chest tube
+FINDINGS: There is a small right-sided pneumothorax. A chest tube is noted at the right lung base. There is a small right-sided pleural effusion with associated parenchymal opacity which could reflect atelectasis. The heart is enlarged. The visualized left hemithorax is clear.
+Synthetically rewritten report.
+We’ll begin with the quality assessment of this PA chest X-ray. The quality is acceptable, and the lung fields are well visualized, allowing for a thorough evaluation. As you can see, there are no significant obstructions to the lung parenchyma.
+Now, we are looking for medical devices or instrumentation. I do see a chest tube, which is positioned at the right lung base, suggesting a prior procedure to address a condition affecting the right lung.
+We’re checking the central airways, and the trachea appears patent. The right and left main bronchi also appear patent, which is a good sign.
+Moving on to the right lung, we’ll evaluate the upper lobe first. The aeration of the right upper lobe appears relatively normal. However, when we look at the lower lobe, we notice a small pneumothorax. This is a significant finding, as it indicates that there is air in the pleural space, which can be a serious condition. Additionally, there is a small right-sided pleural effusion associated with parenchymal opacity, which could reflect atelectasis. This suggests that there might be some fluid accumulation in the pleural space, possibly due to the pneumothorax or an underlying infection.
+Now, let’s examine the left lung. The left upper and lower lobes appear clear, with no evidence of infiltrates, masses, or pneumothorax. This is a positive sign, indicating that the left lung is not significantly affected by the condition that required the chest tube.
+We’ll proceed to evaluate the pleura on both sides. On the right, we’ve already noted a small pleural effusion. On the left, the costophrenic and cardiophrenic angles appear normal, with no evidence of pleural effusion.
+Next, we’ll assess the mediastinum. The heart size appears enlarged, which could be meaningful for cardiomegaly. This is an important finding, as it may indicate an underlying cardiac condition. The hila of both lungs appear unremarkable, with no significant adenopathy or masses.
+We’re also evaluating the upper abdomen, although it’s not fully visualized. We don’t see any free subdiaphragmatic air, which is a good sign.
+Finally, we are looking at the bony structures. The clavicles, scapula, and ribs appear normal, with no focal lesions or fractures.
+To summarize our findings, the most significant findings in this patient are the small right-sided pneumothorax, the pleural effusion with associated parenchymal opacity, and the enlarged heart. These findings could represent a complex condition involving the right lung and possibly the heart, with the pneumothorax and pleural effusion suggesting a need for close monitoring and possibly further intervention.
+5
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+2.3. Refusal and Hallucination Controls
+To improve practicality and reduce unintended behavior, we interleaved a small refusal set during training, with a default fallback: “I’m sorry, I’m specialized in medical chest X-ray analysis.” The refusal data covered:
+• Natural (non-medical) images. • Medical but non–X-ray images (e.g., ultrasound, CT, MRI 2D slices). • Irrelevant follow-ups (trivia such as “What is the capital of France?”, random keyboard input, etc.). A subset of such prompts was generated with GPT-OSS-120B.
+This set is not intended to be comprehensive, but it reduces responses to accidental inputs (non-medical images, off-topic text) and decreases off-distribution hallucinations.
+At inference time, additional guardrails can be layered without retraining [12].
+2.4. Multi-Turn Follow-Up Chat Data
+It is common for AI systems to receive follow-up questions (e.g., “Where do you see the lesion?” or “Provide a differential diagnosis.”). To handle such interactions, we generated follow-up question–answer (QA) pairs from a synthetic dataset using the GPT-OSS-120B LLM. Prompts covered a broad range of inquiry types—what, where, why, how, list, describe, explain, identify, compare, classify, quantify, evaluate, predict, summarize, differentiate, interpret, suggest, etc.—to probe understanding of findings. Each answer included a short “thinking” paragraph first, followed by the concise reply. In total, we produced ∼500K QA pairs.
+2.5. Structured Report Query
+A special type of follow-up request is “Write a structured report,” an essential component of the radiology workflow. For a new chest X-ray, a clinical radiologist typically reviews the study and submits a structured report; the exact format varies across institutions. We follow the template outlined in [13] to generate structured reports for all cases. Full Reasoning traces are rewritten into this structured form using the GPT-OSS-120B LLM. An example of the structured report is following:
+INDICATION: Not provided. COMPARISON: None. TECHNIQUE: PA view of the chest.
+FINDINGS: Medical devices: Chest tube at right lung base. Central airways: Trachea and main bronchi patent. Lungs and pleural space: Small right pneumothorax; small right pleural effusion; parenchymal opacity in right lung; left lung clear. Mediastinum and hila: Mediastinum normal; hila normal; no adenopathy. Heart: Enlarged heart. Upper abdomen and diaphragm: No free subdiaphragmatic air; diaphragm normal. Bones and soft tissues: Normal. IMPRESSION:
+• Small right-sided pneumothorax. • Small right pleural effusion with parenchymal opacity. • Enlarged heart
+Producing a structured-report follow-up enables streamlined clinical use: the output can be copied into reporting systems (with minimal manual edits), improving efficiency, saves time and encouraging completeness/consistency [13].
+3. Methods
+3.1. Overview
+Recent progress in open reasoning models—most notably DeepSeek-R1 [2] - shows that one can train for reasoning quality using reinforcement learning (RL) with verifiable answers, avoiding the need for dense, token-level supervision. While R1 was originally designed for math, logic, and code, its training paradigm is well suited to medical imaging, where granular annotations (e.g., full chain-of-thought traces) are scarce
+6
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+and expensive. We adopt this paradigm for chest radiography by (1) warm-starting the model with a set of radiologist-style reasoning demonstrations via supervised fine-tuning (SFT), then (2) continuing training with Group Relative Policy Optimization (GRPO) [4] using rewards derived from abnormality labels.
+Our system comprises two stages:
+1. Supervised Finetunning (SFT) to follow radiologist-like reasoning format and vocabulary using highquality reasoning traces. 2. GRPO reinforcement learning to continue training on larger dataset and prefer trajectories whose generated rationale and final impression — match verifiable abnormalities, without requiring groundtruth chain-of-thought.
+3.2. Problem Setup
+Given a chest X-ray x and associated verifiable supervision z, our model πθ(y | x) produces a freeform rationale followed by a structured impression. Let A denote a discrete ontology of findings (e.g., cardiomegaly, pleural_effusion, consolidation, . . . ). For each training case we have image-level labels zcls ⊆ A (multi-label abnormalities). We define a deterministic parser Φ(·) that extracts a predicted abnormality set z^cls from the model’s output y using pattern rules. We format each model output as <think> ... </think> <answer> ... </answer> so that the final answer can be deterministically parsed from the <answer>...</answer> span.
+3.3. Stage I: SFT
+We use traditional finetuning by minimizing standard next-token loss over a curated set of (x, y⋆) pairs where y⋆ contains stepwise, radiologist-style reasoning:
+LSFT(θ) = −E(x,y⋆)
+T
+∑︁
+t=1
+log πθ(y⋆
+t | x, y⋆
+<t) .
+This teaches format, tone, and clinically appropriate decomposition, providing a stable initialization for RL.
+3.4. Stage II: Group Relative Policy Optimization (GRPO)
+We then switch to GRPO [4], an RL algorithm that replaces value-function learning with groupwise relative advantages computed from simple, verifiable rewards.
+Sampling and scoring. To briefly recap the GRPO, for each prompt x, we sample a group of G completions y1:G ∼ πθ(· | x) and compute a scalar reward ri = R(x, yi, z) per completion. Rewards are normalized within the group:
+r ̃i = ri − μr
+σr + ε , μr = 1
+G
+G
+∑︁
+j=1
+rj , σr =
+⎯ ⎸ ⎸ ⎷
+1 G
+G
+∑︁
+j=1
+(rj − μr)2.
+The policy update maximizes the likelihood of higher-scoring samples while suppressing lower-scoring ones, with a KL control to the SFT policy πθ0 :
+LGRPO(θ) = −Ex
+1 G
+G
+∑︁
+i=1
+r ̃i
+Ti
+∑︁
+t=1
+log πθ(yi,t | x, yi,<t) + β KL(πθ(· | x) ‖ πθ0 (· | x)) .
+Following recent GRPO variants, we set β = 0, removing the KL anchor to the SFT reference, which can be beneficial when the reference is misaligned with the downstream reward or when fast adaptation is needed. Preference-optimization methods show that strong performance is possible even without an explicit KL, relying instead on implicit regularization [14]. In our setting, the SFT initializer is trained on noisy synthetic traces, and our objective prioritizes correctness of abnormality predictions over stylistic conformity; dropping the KL thus enables larger reward-aligned policy moves while avoiding over-anchoring to suboptimal language patterns.
+7
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+3.5. Verifiable Rewards for Chest X-Rays
+The advantage of rewards is they require no chain-of-thought text; they depend only on discrete list of abnormalities. In the original GRPO formulation the rewards are binary and based on the correctness of the answer. In our case we predict a list of abnormalities, not a single answer, so we introduce a novel X-ray specific reward functions.
+(1) Abnormality set correctness reward. The main reward function we use is abnormality set correctness, which is an intersection over union metric between predicted and ground-truth sets. Let z^cls = Φcls(y) be the set extracted from y.
+The image–level supervision set zcls follows the CheXpert label ontology [5]. Specifically, we use A = {Atelectasis, Cardiomegaly, Consolidation, Edema, Enlarged Cardiomediastinum, Fracture, Lung Lesion, Lung Opacity, No Finding, Pleural Effusion, Pleural Other, Pneumonia, Pneumothorax, Support Devices}.
+We define the abnormality set correctness reward with optional label weighting wa:
+rcor(y) =
+∑︀
+a∈A wa · 1[a ∈ z^cls ∩ zcls]
+∑︀
+a∈A wa · 1[a ∈ z^cls ∪ zcls] .
+Weights can upweight safety-critical findings (e.g., Lung Lesion), but in practice we used equal weights wa == 1. This reward function is by definition bound to (0, 1) interval.
+(2) Format reward To ensure the learned response preserves the required structure, we use a binary format reward rfmt ∈ {0, 1}. Concretely, rfmt = 1 iff all tags <think>, </think>, <answer>, </answer> are present exactly once; otherwise rfmt = 0. We verify this with deterministic text parsing prior to scoring.
+(3) Overshort penalty We found it beneficial to introduce a length-aware reward that discourages overly short responses. While many RL setups implicitly favor short responses (e.g., via per-token log-prob objectives or explicit length penalties on long generations), our setting requires the model to articulate a systematic, radiologist-style search pattern even when the abnormality set is trivial (e.g., No Finding). Without an explicit constraint, the policy quickly learns to truncate its reasoning once the abnormality list is correct, skipping normal-but-necessary observations (airways, bones, cardiac silhouette, lungs, devices). Empirically, useful rationales fall in the 600–700 token range; we therefore apply a soft penalty to completions shorter than Lmin = 400 tokens.
+Let L(y) denote the token length of completion y. We define a bounded, overshort penalty
+rlen(y) = min
+(︂
+0, L(y) − Lmin
+Lmin
+)︂
+∈ [−1..0],
+which is 0 when L(y) == Lmin and decreases linearly up to −1 as L(y) → 0.
+Composite reward. The final composite reward is defined as :
+r = rcor * rfmt + rlen
+Here, the binary format reward is used as a hard threshold (instead of addition) - if the format is wrong the correctness reward is set to 0. We found it empirically to work better to prevent accidental incorrect formatting.
+3.6. Training Details
+Backbone. We adopt Qwen2.5-VL-3B-Instruct1, a vision–language model that combines a ViT-based vision encoder with a decoder-only LLM. Qwen2.5-VL features several architectural and training improvements,
+1https://hf.co/Qwen/Qwen2.5-VL-3B-Instruct
+8
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+e.g. an efficient vision stack (windowed attention in ViT) and alignment to the language backbone with RMSNorm and SwiGLU—which together yield strong zero-/few-shot multimodal performance while remaining parameter-efficient for domain adaptation [15].
+Input preprocessing. Unless otherwise noted, images are resized proportionally to less than 476x476 pixels total.
+3.7. SFT
+We initialize from the instruction-tuned checkpoint and perform a SFT on a synthetic dataset, which included 100K synthetic reasoning traces and 500K follow-up multi turn QA pairs. This stage serves multiple purposes: precondition image encoder for X-ray images, teaches formatting and image-to-observation correctness, providing a stable starting point for subsequent RL.
+The training was performed on 4 nodes of 8xH100 NVIDIA GPU machines. All experiments use bf loat16 training with gradient check-pointing, gradient accumulations steps of 8. The batch size was 1 per gpu, optimized with AdamW optimizer, with cosine scheduler starting with a learning rate of 2e−5. Grad norm clipping was set to 0.3. The optimization ran for 2 epochs.
+3.8. RL with GRPO.
+The training was performed on 4 nodes of 8xH100 NVIDIA GPU machines. All experiments use bf loat16 training with gradient checkpointing, gradient accumulation steps of 8. For GRPO each prompt has a number of generations equal to 16, with temperature of 1. Each gpu was set to handle 1 prompt. AdamW optimizer was used with cosine schedule starting from a learning rate of 1e−6. Grad norm clipping was set to 0.2. Optimization was run for 10 epochs.
+3.9. Implementation details
+Many design choices were inspired by Open-R12 - a great open source project by Hugginface aiming to reproduce DeepSeek-R1 [2] performance for text only inputs in PyTorch. Both SFT and GRPO training loops take advantage of several Hugginface libraries, including TRL, Transformers and Accelerate. We make our training code public3.
+4. Results
+4.1. Subjective Evaluation with Expert Radiologists
+We conducted a within-subject user study with US board-certified radiologists to assess perceived quality, usefulness, time savings and safety of the model’s outputs. Each reader interpreted the same chest X-ray cases under three assistance conditions:
+1. Manual Baseline: no AI assistance; 2. Labels only: AI-provided list of predicted abnormalities (without any reasoning text); 3. Full AI reasoning: Full AI reasoning output and the structured report.
+Readers were instructed to behave as in routine practice.
+Participants and Materials.
+• Participants: 2 radiologists (10+ years-in-practice recorded). • Cases: 10 cases (2 normal, and 8 abnormal). • Platform: web-interface of the trained AI model4
+2https://github.com/huggingface/open-r1 3https://github.com/NVIDIA-Medtech/NV-Reason-CXR 4https://huggingface.co/spaces/nvidia/nv-reason-cxr
+9
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+4.1.1. Procedure.
+For each case:
+1. Reader interprets without AI following their clinical routine. Specifically, the radiologist voice dictated the chest X-ray report (using Nuance [16] and manually corrected, including all hospital required section, section Findings, Impressions, etc. The total time spent is recorded (e.g. 4 min) 2. After a short distraction, the case is re-presented with the abnormalities-only list (AI generated); the reader may revise findings/impressions and time. 3. After a second distraction, the case is shown with the full reasoning text and its structured report form. The reader can copy-paste the structured report, double check it and edit if necessary. The total time is recorded again. 4. After each condition, the reader completes the Likert questionnaire; free-text comments were encouraged.
+At each step, only information permitted for that condition is visible.
+4.1.2. Questionnaire Items.
+All items use a 5-point Likert Scale: 1 = Strongly disagree, 2 = Disagree, 3 = Neither agree nor disagree, 4 = Agree, 5 = Strongly agree.
+A. Accuracy and Reasoning Quality
+• The reasoning trace includes correct statements about key observations. • The reasoning does not include speculative or unsupported statements. • The AI identified a relevant finding I initially missed. • Uncertainty and limitations are explicitly stated when appropriate.
+B. Time & Efficiency
+• The AI output reduced the time required to compose my report. • The AI output helped me reach a decision faster. • Approximate percentage of time saved on this case (percentage calculated)
+C. Trust and Confidence
+• After reading the AI output, I feel more confident (less uncertain) in my decision. • If the AI had disagreed with me on this case, I would re-evaluate and re-examine the study. • The AI’s suggestions improved my final decision. • The AI did not bias me toward incorrect conclusions.
+4.1.3. Reporting
+Accuracy and Reasoning Quality. Accuracy and Reasoning Quality survey evaluation were conducted for AI-assisted results with full reasoning text provided (see Figure 1). The AI model scored very favorably in this task with a high Likert scores:
+• The reasoning trace includes correct statements about key observations. The reasoning traces generally contained accurate statements about salient findings; the majority of responses were Agree or Strongly Agree, with a mean Likert score of ∼ 4.5.
+• The reasoning does not include speculative or unsupported statements. Most readers selected Strongly Agree (mean ∼ 4.7). Lower ratings typically reflected specific errors, e.g., an erroneously reported “tube” in one case.
+10
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+1 1.5 2 2.5 3 3.5 4 4.5 5 5.5
+The reasoning trace includes correct statements about key observations.
+The reasoning does not include speculative or unsupported statements.
+The AI identified a relevant finding I initially missed.
+Uncertainty and limitations are explicitly stated when appropriate.
+Likert score (1–5)
+Full Reasoning (AI-assisted)
+Figure 1 | The results (mean/std) of Accuracy and Reasoning Quality survey. Expert radiologists were tasked to write a report given the AI full reasoning output. Likert scale: 1 - Strongly Disagree, 2 - Disagree, 3 Neither Agree Nor Disagree, 4 - Agree, 5 - Strongly Agree. The AI-assisted results demonstrated high average Likert scores in the Accuracy and Reasoning Quality evaluation.
+• The AI identified a relevant finding I initially missed. Ratings ranged from Neither to Strongly Agree (mean ∼ 3.8). Because participants were expert radiologists, their initial conclusions often matched the AI’s. In some cases, however, the AI added useful details—for example, flagging a tracheal deviation to the right that a reader had overlooked.
+• Uncertainty and limitations are explicitly stated when appropriate. Most responses were Agree or Strongly Agree (mean ∼ 4.6). Readers highlighted appropriate use of uncertainty language (e.g., listing plausible differentials or explicitly noting uncertainty in challenging cases).
+Time & Efficiency. We first compare the time spent on manual report creation versus AI-assisted reporting in Figure 2. For the manual condition, reports were voice-dictated using Nuance software [16] and prepopulated with standard section headers (FINDINGS, IMPRESSION, etc.) to simulate a realistic clinical workflow. For the AI-assisted condition with full reasoning output, the model’s structured report was also provided so that readers could copy–paste and then edit as needed (via dictation or typing).
+For abnormal cases, report submission was nearly 2× faster with AI assistance (Figure 2): average read time ∼ 5.5 min manually versus ∼ 2.5 min with AI. Although radiologists still confirmed all findings and adjusted the text, AI assistance yielded substantial time savings. For normal cases, timings were nearly identical across conditions, as modern hospital systems typically start with a normal-case template requiring minimal edits.
+The Time & Efficiency survey was conducted under two AI-assisted scenarios: Labels-only and Full Reasoning. In the Labels-only scenario, radiologists received only a list of predicted abnormalities (e.g., pneumothorax, atelectasis, support devices), mimicking traditional classifier outputs without explanations. In the Full Reasoning scenario, radiologists were provided the model’s complete rationale and a structured report (see Figure 3). More specifically:
+• The AI output reduced the time required to compose my report. With Full Reasoning output, nearly all cases were rated Agree or Strongly Agree, consistent with observed time savings. In contrast, under the Labels-only condition most cases were rated Disagree. Readers noted that a label alone (e.g., pneumothorax) still required re-reading the study to locate and describe the finding, yielding negligible
+11
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+Total Abnormal cases Normal cases
+0
+2
+4
+6
+Time (min)
+Manual AI-assisted Full Reasoning
+Figure 2 | Average time spent interpreting a chest X-ray and submitting a report. When the AI’s reasoning text and a pre-populated structured report were provided, we observed substantial time savings—especially for abnormal cases.
+time savings.
+• The AI output helped me reach a decision faster. Similarly, with Full Reasoning most readers selected Agree or Strongly Agree, whereas the Labels-only scenario provided little benefit for decision speed.
+Trust & Confidence. The Trust & Confidence survey was also conducted under two AI-assisted scenarios: Labels-only and Full Reasoning (see Figure 4). More specifically:
+• After reading the AI output, I feel more confident (less uncertain) in my decision. Across AI-assisted cases, ratings were mostly Agree or Strongly Agree. The Full Reasoning condition scored roughly half a point higher, with more Strongly Agree responses, indicating that even when the AI merely confirmed the radiologist’s conclusion, it increased confidence—most notably when full reasoning was provided.
+• If the AI had disagreed with me on this case, I would re-evaluate and re-examine the study. In the Labels-only scenario, responses clustered around Agree or Neither. With Full Reasoning, most readers selected Strongly Agree, indicating they would re-evaluate. For example, one reader reported rethinking and refining the conclusion after the AI connected cardiomegaly with diffuse opacity and suggested heart failure as a differential. The multi-step reasoning helped integrate findings beyond routine, time-pressured workflows.
+• The AI’s suggestions improved my final decision. We observed a marked advantage for Full Reasoning over Labels-only. The latter was generally rated Disagree, whereas Full Reasoning was mostly Agree/Strongly Agree. In one case, the AI argued the findings were most consistent with a granuloma, providing supporting evidence (ultimately confirmed), whereas the manual report was initially vague; the AI output enabled a more precise, defensible impression.
+• The AI did not bias me toward incorrect conclusions. Both AI-assisted scenarios were rated highly (Agree/Strongly Agree), with Full Reasoning scoring higher, likely due to greater transparency behind its recommendations.
+4.2. Numeric Evaluation
+We evaluate model performance in terms of multi-label classification accuracy on the final list of detected abnormalities. In this setup, only the output in <answer> is used to compute standard metrics enabling direct comparison to non-reasoning AI methods.
+12
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+1 1.5 2 2.5 3 3.5 4 4.5 5 5.5
+The AI output reduced the time required to compose my report.
+The AI output helped me reach a decision faster.
+Likert score (1–5)
+Full Reasoning (AI-assisted) Labels only (AI-assisted)
+Figure 3 | The Time & Efficiency survey (mean/std) was evaluated under two AI-assisted scenarios: (i) Full Reasoning (complete rationale plus findings) and (ii) Labels-only (findings list without explanatory text). Likert scale: 1 - Strongly Disagree, 2 - Disagree, 3 - Neither Agree Nor Disagree, 4 - Agree, 5 - Strongly Agree. In nearly all items, the Full Reasoning condition achieved high Likert scores, indicating substantial time savings when writing chest X-ray reports. By contrast, the Labels-only condition scored low, with negligible benefit for time savings.
+1 1.5 2 2.5 3 3.5 4 4.5 5 5.5
+After reading the AI output, I feel more confident (less uncertain) in my decision.
+If the AI had disagreed with me on this case, I would re-evaluate and re-examine the study.
+The AI’s suggestions improved my final decision.
+The AI did not bias me toward incorrect conclusions.
+Likert score (1–5)
+Full Reasoning (AI-assisted) Labels only (AI-assisted)
+Figure 4 | The Trust & Confidence survey (mean/std) was evaluated under two AI-assisted scenarios: (i) Full Reasoning (complete rationale plus findings) and (ii) Labels-only (findings list without explanatory text). Likert scale: 1 - Strongly Disagree, 2 - Disagree, 3 - Neither Agree Nor Disagree, 4 - Agree, 5 - Strongly Agree. In nearly all items, the Full Reasoning condition achieved high Likert scores, indicating high level of trust and benefits of AI-assisted results.
+13
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+Although the full reasoning output is much more than a final label and contains substantially amount information, assigning numeric scores to it for evaluation is non-trivial. We examined text-based metrics (e.g., BLEU [17], ROUGE [18]), but empirically observed weak correlation with diagnostic correctness, as these measures primarily capture surface-form similarity rather than clinical validity.
+For classification evaluation, we follow the MedGemini protocol [19, 20]: train on MIMIC-CXR [6] and evaluate out-of-distribution (OOD) on the CheXpert test set [5].
+MIMIC-CXR dataset [6] is a large-scale collection of 227,827 chest X-ray studies, paired with free-text radiology reports. It includes automatically generated labels for 14 classes (12 abnormalities, Support Devices and No Findings classes) derived via the CheXpert labeler [5]. The full list of classes include: A = {Atelectasis, Cardiomegaly, Consolidation, Edema, Enlarged Cardiomediastinum, Fracture, Lung Lesion, Lung Opacity, No Finding, Pleural Effusion, Pleural Other, Pneumonia, Pneumothorax, Support Devices}.
+The held-out test set of the CheXpert dataset (518 frontal-view cases) were manually labeled by expert radiologist. This serves as an out-of-distribution (OOD) ground truth benchmark to test generalization across different data distributions, imaging protocols, and labeling schemas. This OOD paradigm is crucial for mimicking real-world clinical deployment, where models must handle variations in patient demographics, equipment, and institutional practices without overfitting to a single source. Metrics included macro-averaged F1-score for multi-label classification.
+4.2.1. Task and label space.
+To evaluate multi-label prediction, model outputs are taken from the structured <answer> block which are already mapped to 14 classes. MedGemini work considered both multi-select prompt (asking for all labels at once) and per-label Yes/No prompts, and found per-label prompts provided better macro-F1 metric scores. In our work we use a single multi-select prompt to be consistent with the overall model workflow. The prompt was "Find abnormalities and support devices", and the reasoning text in <think> tags was ignored.
+Data splits and preprocessing. Training used data only from the MIMIC-CXR training set. The SFT stage used a subset of 100K cases (images + reports), whereas the RL stage used all 227K cases (images + report derived labels). OOD evaluation uses the official CheXpert test set.
+Metrics. We report macro F1 scores. Clinical classification tasks are often class-imbalanced: positive (abnormal) cases are relatively rare, yet clinically critical. Metrics that are dominated by the majority class (e.g., accuracy) can therefore be misleading. The F1 score directly balances precision and recall (sensitivity), making it well-suited to summarize performance when both missed findings and false alarms have tangible clinical costs.
+For a given class k, with true positives TPk, false positives FPk, and false negatives FNk:
+F1k = 2 Precisionk · Recallk
+Precisionk + Recallk
+= 2 TPk
+2 TPk + FPk + FNk
+.
+The macro F1 averages per-class F1 scores uniformly:
+Macro-F1 = 1
+K
+K
+∑︁
+k=1
+F1k ,
+giving rare and common conditions equal weight.
+4.2.2. Reporting.
+Table 1 lists per-class F1 scores for the 14 classes of CheXpert test set. MedGemini [20] reported their results only for key 5 abnormalities (macro-F1 48.3), and also reported comparisons to Gemini Ultra [21] model, which we include here for completeness. MedGemma 4B model [22] reported their result only for the average macro-F1 score (41.1) for the key 5 abnormalities. We recomputed the individual class F1 scores for the 5
+14
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+Table 1 | Per-class F1 scores % (higher is better) on CheXpert OOD test set.
+Abnormality class Ours MedGemini Gemini Ultra MedGemma-4B Atelectasis 67.2 51.1 49.7 49.0 Cardiomegaly 74.7 51.5 72 62.7 Consolidation 23.5 17.9 23 31.4 Edema 66.7 46.2 32.7 44.3 Pleural Effusion 71.1 46.6 64.4 59.5 Pleural Other 22.2 - - Enlarged Cardiomediastinum 84.9 - - Fracture 20 - - Lung Lesion 47.1 - - Lung Opacity 88.1 - - Pneumonia 44.4 - - Pneumothorax 57.1 - - Support Devices 93 - - No Findings 79.5 - - Macro-F1 (5 classes) 60.6 48.3 42.6 48.1 Macro-F1 (all) 60 - - 
+Notes: The F1 scores results were obtained directly from the corresponding publications. MedGemini and MedGemma reported their performance only for the 5 abnormalities (in bold).
+classes using their public model , which resulted in 49.4 average macro-F1 score (consistent with the 48.1 number reported by MedGemma [22]) . Furthermore the preliminary results for a large MedGemma 20B model lists the macro-F1 score of 49.9. Our model achieved a strong macro-F1 score for these 5 classes of 60.6, given a similar out-of-distribution testing setup.
+4.2.3. Ablation studies.
+We ablate several training configurations and compare them to the base model Qwen2.5-VL-3B-Instruct. Because the base VLM does not follow our structured output format, we query it with per-class binary prompts (e.g., “Is Atelectasis present? Answer only Yes or No”). We then evaluate (see Table 2):
+• SFT100K: supervised fine-tuning on 100K synthetic reports. • GRPO*100K: the final model after GRPO on all 227K cases, initialized from SFT100K. • SFT25K: low-data SFT on 25K synthetic reports. • GRPO*25K: GRPO on all 227K cases initialized from SFT25K.
+Both SFT and GRPO substantially improve over the base model (as expected, since the base model is not medical-specific). GRPO further improves upon SFT despite using only a weak, verifiable reward signal (the abnormality set) without full reasoning text. In the low-data regime (SFT25K), accuracy drops relative to SFT100K; however, subsequent GRPO on the full 227K set (GRPO*25K) nearly recovers to the accuracy of the full model (GRPO*100K). This highlights the value of RL (GRPO) for closing the gap when supervised initialization data are limited.
+4.3. Limitations
+We acknowledge the following limitations:
+• Hallucinations. As with most LLM/VLM systems, our model can hallucinate. For example, in one case it incorrectly indicated a pneumothorax; when queried, its “evidence” was the presence of a chest drain tube, likely reflecting spurious co-occurrence in training data. Even in such failures, the model’s explicit reasoning enables auditing and dismissal of erroneous conclusions—an advantage of transparency.
+15
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+Table 2 | Ablation study. Per-class F1 scores (%) on CheXpert test set.
+Abnormality class Base SFT25K GRPO*25K SFT100K GRPO*100K Atelectasis 35.2 42.3 65.8 47.1 67.2 Cardiomegaly 39.6 57.5 73.1 60.8 74.7 Consolidation 0 11.3 24.8 14 23.5 Edema 36.5 42.9 65.8 60.3 66.7 Pleural Effusion 23 49.6 69.4 66.1 71.1 Pleural Other 11.3 23.2 26.8 25 22.2 Enl. Cardiomediastinum 26 42.9 83.7 55.3 84.9 Fracture 18.7 25.3 25.3 28.6 20 Lung Lesion 22.6 25.1 46.8 26.7 47.1 Lung Opacity 57.1 71.6 82.6 82.2 88.1 Pneumonia 12.6 12.3 43.2 14.8 44.4 Pneumothorax 36.7 35.9 58.4 40 57.1 Support Devices 81.2 89.8 92.3 92.2 93 No Findings 61.9 61.4 78.6 66.3 79.5 Macro-F1 (5 classes) 26.9 40.72 59.8 48.5 60.6 Macro-F1 (all) 33 42.2 59.7 49.7 60
+• Single view. We restrict analysis to a single frontal view (PA or AP) and ignore the lateral view for simplicity. In clinical practice, additional views (and prior studies) are often informative and could improve performance. • Data size. Training used only MIMIC-CXR. Some classes were underrepresented (e.g. fracture). Human reasoning annotations were limited; the SFT stage relied primarily on synthetic traces. We expect access to more expert-authored reasoning to further improve the model. • Indications. Radiologists routinely use clinical indications (e.g., fever, cough) to guide differential diagnosis. Our model was trained without indications as input, making the task harder. While indications can be provided at inference via follow-up prompts, they were not used during training; principled incorporation of such context should further improve performance.
+5. Conclusion
+We introduced a medical reasoning VLM for chest radiography that couples high-fidelity visual encoding with chain-of-thought (CoT) generation, enabling explicit, auditable rationales alongside diagnostic predictions. Our training paradigm blends a reasoning-style SFT warm start with GRPO-based reinforcement learning guided by verifiable, set-level rewards over CheXpert abnormalities, plus formatting and length-aware terms to preserve structured outputs and discourage truncated reasoning. This design teaches the model how experts reason—not only what they conclude—aligning intermediate steps with observable image evidence and common radiology workflow.
+Empirically, the model delivers two complementary benefits. First, in subjective reader studies, experts rated the reasoning traces as accurate, appropriately qualified, and practically useful; full reasoning notably improved trust and confidence and yielded substantial time savings—especially for abnormal studies—when paired with a pre-populated structured report. Second, in numeric OOD evaluation on CheXpert, our approach achieves competitive macro-F1 (and strong per-class F1 on key conditions) compared to general-purpose medical VLMs, while ablations confirm that GRPO further improves over SFT alone even with weak, verifiable supervision. Together, these results indicate that reasoning-first training can enhance both interpretability and performance for chest X-ray analysis.
+By releasing NV-Reason-CXR-3B and training code, we aim to catalyze community progress toward trustworthy, explainable medical AI where the quality of reasoning is treated as a first-class objective alongside predictive accuracy. We believe this path—reasoning aligned to verifiable supervision, reported with structured, human-interpretable narratives—offers a practical route to safer adoption, improved auditability, and deeper human–AI collaboration in radiology.
+16
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+References
+[1] Raza Imam, Rufael Marew, and Mohammad Yaqub. On the robustness of medical vision-language models: Are they truly generalizable? arXiv preprint arXiv:2505.15425, 2025.
+[2] DeepSeek-AI. Deepseek-r1: Incentivizing reasoning capability in llms via ... arXiv preprint arXiv:2501.12948, 2025.
+[3] Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed H. Chi, Quoc V. Le, and Denny Zhou. Chain-of-thought prompting elicits reasoning in large language models. In Sanmi Koyejo, Shakir Mohamed, Alekh Agarwal, Danielle Belgrave, Kyunghyun Cho, and Alice Oh, editors, Advances in Neural Information Processing Systems, volume 35, pages 24824–24837. Curran Associates, Inc., 2022.
+[4] Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Mingchuan Zhang, Y. K. Li, Y. Wu, and Daya Guo. Deepseekmath: Pushing the limits of mathematical reasoning in open language models. arXiv preprint arXiv:2402.03300, 2024.
+[5] Jeremy Irvin, Pranav Rajpurkar, Michael Ko, Yifan Yu, Silviana Ciurea-Ilcus, Chris Chute, Henrik Marklund, Behzad Haghgoo, Robyn Ball, Katie Shpanskaya, Jayne Seekins, David A. Mong, Safwan S. Halabi, Jesse K. Sandberg, Ricky Jones, David B. Larson, Curtis P. Langlotz, Bhavik N. Patel, Matthew P. Lungren, and Andrew Y. Ng. Chexpert: A large chest radiograph dataset with uncertainty labels and expert comparison. In Pascal Van Hentenryck and Zhi-Hua Zhou, editors, Proceedings of the AAAI Conference on Artificial Intelligence, volume 33, pages 590–597, 2019.
+[6] Alistair E. W. Johnson, Tom J. Pollard, Nathaniel R. Greenbaum, Matthew P. Lungren, Chih-ying Deng, Yifan Peng, Zhiyong Lu, Roger G. Mark, Seth J. Berkowitz, and Steven Horng. Mimic-cxr-jpg, a large publicly available database of labeled chest radiographs. arXiv preprint arXiv:1901.07042, 2019.
+[7] Alec Radford, Jong Wook Kim, Tao Xu, Greg Brockman, Christine McLeavey, and Ilya Sutskever. Robust speech recognition via large-scale weak supervision. In Andreas Krause, Emma Brunskill, Kyunghyun Cho, Barbara Engelhardt, Sivan Sabato, and Jonathan Scarlett, editors, Proceedings of the 40th International Conference on Machine Learning, volume 202 of Proceedings of Machine Learning Research, pages 28492–28518. PMLR, 23–29 Jul 2023.
+[8] A. Liu, S. Feng, L. Xue, S. Wang, F. Wu, Y. Lu, X. Zhao, et al. Deepseek-v3 technical report. arXiv preprint arXiv:2412.19437, 2024.
+[9] Xiaosong Wang, Yifan Peng, Le Lu, Zhiyong Lu, Mohammadhadi Bagheri, and Ronald M. Summers. Chestx-ray8: Hospital-scale chest x-ray database and benchmarks on weakly-supervised classification and localization of common thorax diseases. In Yanxi Liu, James M. Rehg, Camillo J. Taylor, and Ying Wu, editors, Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pages 3462–3471, Honolulu, HI, USA, July 2017. IEEE.
+[10] Alistair E. W. Johnson, Tom J. Pollard, Seth J. Berkowitz, Nathaniel R. Greenbaum, Matthew P. Lungren, Chih-ying Deng, Roger G. Mark, and Steven Horng. Mimic-cxr, a de-identified publicly available database of chest radiographs with free-text reports. Scientific Data, 6(317), 2019.
+[11] OpenAI, Ankit Agarwal, Aftab Ahmad, Open Ai, Sam Altman, Josh Applebaum, Max Arbus, Amit Arora, et al. gpt-oss-120b model card, 2025.
+[12] NVIDIA. Nemo guardrails: Open toolkit for controllable and safe llm applications. GitHub repository and technical docs, 2023.
+[13] Peter A. Marcovici and George A. Taylor. Journal club: Structured radiology reports are more complete and more effective than unstructured reports. AJR. American Journal of Roentgenology, 203(6):1265–1271, 2014.
+[14] Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Chelsea Finn, Christopher D. Manning, Percy Liang, et al. Direct preference optimization: Your language model is secretly a reward model. arXiv preprint arXiv:2305.18290, 2023.
+[15] Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge, Sibo Song, Kai Dang, Peng Wang, Shijie Wang, Jun Tang, Humen Zhong, Yuanzhi Zhu, Mingkun Yang, Zhaohai Li, Jianqiang Wan, Pengfei Wang, Wei Ding, Zheren Fu, Yiheng Xu, Jiabo Ye, Xi Zhang, Tianbao Xie, Zesen Cheng, Hang Zhang, Zhibo Yang, Haiyang Xu, and Junyang Lin. Qwen2.5-vl technical report. arXiv, February 2025. Version 1.
+[16] Nuance Communications, Inc. Powerscribe one: Radiology reporting platform. https://www.microsoft.com/ en-us/health-solutions/radiology-workflow/powerscribe-one, 2025. Accessed 2025-10-22.
+[17] Kishore Papineni, Salim Roukos, Todd Ward, and Wei-Jing Zhu. Bleu: a method for automatic evaluation of machine translation. In Pierre Isabelle, Eugene Charniak, and Dekang Lin, editors, Proceedings of the 40th Annual Meeting of the Association for Computational Linguistics, pages 311–318. Association for Computational Linguistics, 2002.
+17
+
+
+Reasoning Visual Language Model for Chest X-Ray Analysis.
+[18] Chin-Yew Lin. Rouge: A package for automatic evaluation of summaries. In Marie-Francine Moens and Stan Szpakowicz, editors, Text Summarization Branches Out: Proceedings of the ACL-04 Workshop, pages 74–81, 2004.
+[19] Khaled Saab, Tao Tu, Wei-Hung Weng, Ryutaro Tanno, David Stutz, Ellery Wulczyn, Fan Zhang, Tim Strother, Chunjong Park, Elahe Vedadi, Juanma Zambrano Chaves, Szu-Yeu Hu, Mike Schaekermann, Aishwarya Kamath, Yong Cheng, David G. T. Barrett, Cathy Cheung, Basil Mustafa, Anil Palepu, Daniel McDuff, Le Hou, Tomer Golany, Luyang Liu, Jean-Baptiste Alayrac, Neil Houlsby, Nenad Tomasev, Jan Freyberg, Charles Lau, Jonas Kemp, Jeremy Lai, Shekoofeh Azizi, Kimberly Kanada, SiWai Man, Kavita Kulkarni, Ruoxi Sun, Siamak Shakeri, Luheng He, Ben Caine, Albert Webson, Natasha Latysheva, Melvin Johnson, Philip Mansfield, Jian Lu, Ehud Rivlin, Jesper Anderson, Bradley Green, Renee Wong, Jonathan Krause, Jonathon Shlens, Ewa Dominowska, S. M. Ali Eslami, Katherine Chou, Claire Cui, Oriol Vinyals, Koray Kavukcuoglu, James Manyika, Jeff Dean, Demis Hassabis, Yossi Matias, Dale Webster, Joelle Barral, Greg Corrado, Christopher Semturs, S. Sara Mahdavi, Juraj Gottweis, Alan Karthikesalingam, and Vivek Natarajan. Capabilities of gemini models in medicine. arXiv preprint arXiv:2404.18416, 2024.
+[20] Lin Yang, Shawn Xu, Andrew Sellergren, Timo Kohlberger, Yuchen Zhou, Ira Ktena, Atilla Kiraly, Faruk Ahmed, Farhad Hormozdiari, Tiam Jaroensri, Eric Wang, Ellery Wulczyn, Fayaz Jamil, Theo Guidroz, Chuck Lau, Siyuan Qiao, Yun Liu, Akshay Goel, Kendall Park, Arnav Agharwal, Nick George, Yang Wang, Ryutaro Tanno, David G. T. Barrett, Wei-Hung Weng, S. Sara Mahdavi, Khaled Saab, Tao Tu, Sreenivasa Raju Kalidindi, Mozziyar Etemadi, Jorge Cuadros, Gregory Sorensen, Yossi Matias, Katherine Chou, Greg Corrado, Joelle Barral, Shravya Shetty, David Fleet, S. M. Ali Eslami, Daniel Tse, Shruthi Prabhakara, Cory McLean, Dave Steiner, Rory Pilgrim, Christopher Kelly, Shekoofeh Azizi, and Daniel Golden. Advancing multimodal medical capabilities of gemini. arXiv preprint arXiv:2405.03162, 2024.
+[21] Google DeepMind. Gemini: A family of highly capable multimodal models. arXiv preprint arXiv:2312.11805, 2023. Describes the Gemini 1.0 series, including the Ultra variant.
+[22] Andrew Sellergren, Sahar Kazemzadeh, Tiam Jaroensri, Atilla Kiraly, Madeleine Traverse, Timo Kohlberger, Shawn Xu, Fayaz Jamil, Cían Hughes, Charles Lau, Justin Chen, Fereshteh Mahvar, Liron Yatziv, Tiffany Chen, Bram Sterling, Stefanie Anna Baby, Susanna Maria Baby, Jeremy Lai, Samuel Schmidgall, Lu Yang, Kejia Chen, Per Bjornsson, Shashir Reddy, Ryan Brush, Kenneth Philbrick, Mercy Asiedu, Ines Mezerreg, Howard Hu, Howard Yang, Richa Tiwari, Sunny Jansen, Preeti Singh, Yun Liu, Shekoofeh Azizi, Aishwarya Kamath, Johan Ferret, Shreya Pathak, Nino Vieillard, Ramona Merhej, Sarah Perrin, Tatiana Matejovicova, Alexandre Ramé, Morgane Riviere, Louis Rouillard, Thomas Mesnard, Geoffrey Cideron, Jean-Bastien Grill, Sabela Ramos, Edouard Yvinec, Michelle Casbon, Elena Buchatskaya, Jean-Baptiste Alayrac, Dmitry Lepikhin, Vlad Feinberg, Sebastian Borgeaud, Alek Andreev, Cassidy Hardin, Robert Dadashi, Léonard Hussenot, Armand Joulin, Olivier Bachem, Yossi Matias, Katherine Chou, Avinatan Hassidim, Kavi Goel, Clement Farabet, Joelle Barral, Tris Warkentin, Jonathon Shlens, David Fleet, Victor Cotruta, Omar Sanseviero, Gus Martins, Phoebe Kirk, Anand Rao, Shravya Shetty, David F. Steiner, Can Kirmizibayrak, Rory Pilgrim, Daniel Golden, and Lin Yang. Medgemma technical report. arXiv preprint arXiv:2507.05201, 2025.
+18

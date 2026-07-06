@@ -1,12 +1,16 @@
 """Embedding-extraction entry point.
 
-Phase 0: works end-to-end with the dummy model + dummy dataset and writes
-a smoke artifact. Phase 2 wires real models + datasets.
+Works uniformly for any ``radembedbench.data.base.BaseDataset`` implementation
+(``DummyImageDataset``, ``CheXpertCBMIR``, ``MedFMCChestDataset``, ...) since
+every dataset yields ``DatasetSample`` objects with the image, per-label
+values, and (optional) patient id already attached — no dataset-specific
+branching lives here.
 
 Usage::
 
     python scripts/embed.py +experiment=smoke
     python scripts/embed.py model=dummy data=dummy seed=0
+    python scripts/embed.py model=biomedclip data=chexpert data.split=train seed=42
 """
 
 from __future__ import annotations
@@ -40,21 +44,37 @@ def main(cfg: DictConfig) -> None:
             embedder.info.embedding_dim,
         )
 
+        # Works uniformly for any BaseDataset (DummyImageDataset, CheXpertCBMIR,
+        # MedFMCChestDataset, ...) — each DatasetSample carries its own image,
+        # per-label values (aligned to dataset.label_names), and patient id.
+        label_names = list(dataset.label_names)
         sample_ids: list[str] = []
         images: list[np.ndarray] = []
+        label_rows: list[list[float]] = []
+        patient_ids: list[str] = []
         for sample in dataset:
             sample_ids.append(sample.sample_id)
             img = sample.extra.get("image")
             if img is None:
                 raise RuntimeError(
-                    f"Phase-0 dummy path requires sample.extra['image']; got {sample.sample_id}"
+                    f"Dataset sample missing extra['image']: {sample.sample_id}"
                 )
             images.append(np.asarray(img))
+            label_rows.append([float(sample.labels.get(name, 0.0)) for name in label_names])
+            patient_ids.append(sample.subgroup.get("patient_id", sample.sample_id))
 
         embeddings = embedder.encode_images(images)
         if bool(cfg.eval.get("l2_normalize", True)):
             norms = np.linalg.norm(embeddings, axis=1, keepdims=True) + 1e-12
             embeddings = embeddings / norms
+
+        # (N, len(label_names)) float32 — one-hot for single-label datasets,
+        # multi-hot for multi-label datasets. Empty when the dataset has no labels.
+        labels_matrix = (
+            np.asarray(label_rows, dtype=np.float32)
+            if label_names
+            else None
+        )
 
         artifact = EmbeddingArtifact(
             embeddings=embeddings.astype(np.float32),
@@ -70,6 +90,9 @@ def main(cfg: DictConfig) -> None:
             split=dataset.split,
             pooling=embedder.info.pooling,
             l2_normalized=bool(cfg.eval.get("l2_normalize", True)),
+            labels=labels_matrix,
+            patient_ids=patient_ids or None,
+            label_names=label_names or None,
         )
 
         out_path = ctx.output_dir / f"embeddings_{dataset.name}_{dataset.split}.npz"

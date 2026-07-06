@@ -14,7 +14,7 @@ knn_k: 5
 ablation_sizes: [5, 10, 20, 50, 100, 200, 500, 1000, 3000]
 
 # Output paths (HPC writes results here; model_id is injected at runtime).
-output_dir: ${paths.results}/repro/cbmir/${model.name}
+output_dir: ${paths.results_dir}/repro/cbmir/${model.name}
 
 # Preprocessing: L2 normalize only (Denner et al. protocol — no centering).
 preprocessing: retrieval

@@ -1,0 +1,611 @@
+Page 1/20
+Foundation model embeddings for quantitative tumor imaging biomarkers
+Suraj Pai
+Mass General Brigham | Harvard Medical School https://orcid.org/0000-0001-8043-2230
+Ibrahim Hadzic
+Mass General Brigham | Harvard Medical School
+Andrey Fedorov
+Brigham and Women's Hospital https://orcid.org/0000-0003-4806-9413
+Raymond H. Mak
+Mass General Brigham and Harvard Medical School
+Hugo JWL Aerts
+Mass General Brigham | Harvard Medical School https://orcid.org/0000-0002-2122-2003
+Article
+Keywords:
+Posted Date: May 29th, 2025
+DOI: https://doi.org/10.21203/rs.3.rs-6630446/v1
+License:   This work is licensed under a Creative Commons Attribution 4.0 International License. Read
+Full License
+Additional Declarations: There is NO Competing Interest.
+
+
+Page 2/20
+Abstract
+Foundation models are increasingly used in medical imaging, yet their ability to extract reliable quantitative
+radiographic phenotypes of cancer across diverse clinical contexts lacks systematic evaluation. Here, we
+introduce TumorImagingBench, a curated benchmark comprising six public datasets (3,244 scans) with
+varied oncological endpoints. We evaluate ten medical imaging foundation models, representing diverse
+architectures and pre-training strategies developed between 2020 and 2025, assessing their performance in
+deriving deep learning-based radiographic phenotypes. Our analysis extends beyond endpoint prediction
+performance and compares robustness to common sources of variability and saliency-based interpretability.
+We additionally compare the mutual similarity of learned embedding representations across each of the
+models. This comparative benchmarking reveals performance disparities among models and provides
+critical insights to guide the selection of optimal foundation models for speci c quantitative imaging tasks.
+We publicly release all code, curated datasets, and benchmark results to foster reproducible research and
+future developments in quantitative cancer imaging.
+INTRODUCTION
+Precision oncology aims to revolutionize cancer care by tailoring treatments to the individual characteristics
+of each patient's tumor1. Central to this paradigm is the ability to characterize tumor biology, heterogeneity,
+and the tumor microenvironment, often non-invasively, to guide diagnosis, predict prognosis, and monitor
+therapeutic response2. Medical imaging modalities, including Computed Tomography (CT), Magnetic
+Resonance Imaging (MRI), and Positron Emission Tomography (PET), provide rich, spatially-resolved
+information about tissue structure and function, serving as key technologies in clinical oncology3.
+Over the past decade, the eld of quantitative imaging analysis, particularly radiomics, has emerged as a
+powerful tool to unlock deeper insights from these medical images beyond qualitative visual assessment3–6.
+Radiomics involves the extraction of a large number of quantitative features from medical images, converting
+them into mineable data that can potentially capture phenotypic characteristics related to underlying
+pathology. These features, when integrated with clinical and genomic data, have shown promise in predicting
+clinical endpoints such as diagnosis, patient survival, tumor recurrence, and treatment response across
+various cancer types7. However, traditional mathematical and statistical radiomics approaches face
+challenges related to feature reproducibility, standardization across different imaging parameters and
+scanners, and the inherent complexity of selecting and interpreting informative features from a high
+dimensional space8–10.
+The eld of arti cial intelligence, speci cally deep learning, has witnessed transformative advancements,
+especially the development of Foundation Models (FMs) 11. These models, typically pre-trained on large and
+diverse datasets using self-supervised or unsupervised learning objectives, learn powerful and generalizable
+representations that can be adapted to various downstream tasks with minimal task-speci c ne-tuning.
+Initially demonstrating remarkable success in natural language processing and computer vision 12–15, FMs
+are increasingly being explored within the medical domain16–18. In radiology, FMs have shown potential in
+tasks such as image segmentation, disease detection, report generation, and visual question answering19,20.
+
+
+Page 3/20
+The capacity of FMs to implicitly learn complex features directly from image data presents an alternative to
+the handcrafted feature engineering inherent in traditional radiomics. By leveraging large-scale pre-training,
+FMs can potentially capture more robust and informative image representations, overcoming some
+limitations of conventional methods and advancing quantitative radiomics for precision oncology21. However,
+the proliferation of several FM architectures and pre-training strategies poses a signi cant challenge for
+researchers: selecting the most appropriate model for a speci c quantitative radiomics task. While several
+benchmarks comparing FMs exist for general tasks22–24 and certain medical applications like report
+generation or segmentation25–28, a critical gap remains. There is currently no comprehensive, systematic
+benchmark speci cally evaluating the performance and characteristics of different FMs as representation
+extractors for quantitative radiomics endpoints (i.e., diagnosis and prognosis prediction) across multiple
+anatomies and clinical cohorts. This lack of systematic comparison hinders informed model selection and
+reliable translation of FMs into radiomics research and practice.
+To address this gap, we present the rst comprehensive benchmark evaluating ten distinct, publicly available,
+pre-trained 3D foundation models for quantitative radiomics analysis. We assess their representational
+power across six diverse clinical cohorts spanning lung, kidney, and liver anatomies, on both diagnostic and
+prognostic prediction tasks. Our comparative analysis aims to present the relative strengths of these FMs in
+quantifying radiological phenotypes relevant to oncological outcomes. Our ndings reveal that model
+performance is task- and dataset-dependent, with no single model universally superior, although certain
+models like FMCIB21, ModelsGenesis29, and VISTA3D30 demonstrate consistently strong performance across
+the evaluated scenarios. Beyond predictive performance, we investigate the robustness of the learned
+representations through test-retest reliability and input stability analyses, associate representations with
+salient image regions to gain insights into model interpretability, and explore the similarities between
+different FM representation spaces using representation alignment techniques. Furthermore, we introduce a
+uni ed, extensible software framework designed to facilitate the benchmarking of existing and future FMs on
+new tumor imaging datasets, thereby promoting standardized evaluation and accelerating the adoption of
+these powerful models within the quantitative imaging community.
+RESULTS
+In this study, we established a comprehensive framework to compare ten distinct foundation models using
+six publicly available datasets. We assessed a variety of models that differed in architecture (convolutional
+vs. transformer-based), pre-training strategies (contrastive, supervised, generative, etc.), and data utilization
+(low-dose CT, all CT, CT + MRI, CT + MRI + US + others). These datasets address various endpoints across
+cancer types located in the lung, liver, and kidney. Foundation model embeddings were extracted from each
+dataset, with k-nearest neighbor models leveraging neighbor voting to predict endpoints. Figure 1 provides an
+overview of the datasets, models, and overarching framework.
+Diagnostic Performance of Foundation Models
+For lung nodule malignancy diagnosis, performance varied considerably. On the LUNA1631 dataset, FMCIB
+demonstrated the highest diagnostic capability with an Area Under the Curve (AUC) of 0.886 (95%
+
+
+Page 4/20
+Con dence Interval [CI]: 0.871-0.9). ModelsGenesis ranked second with an AUC of 0.806 (95% CI: 0.795
+0.816). Voco32 performed the worst, near random chance, with an AUC of 0.493 (95% CI: 0.468–0.519).
+VISTA3D achieved an AUC of 0.711 (95% CI: 0.692–0.730), while the remaining models yielded AUCs
+between 0.5 and 0.7 (Fig. 1a). A similar ranking pattern occurred on the DLCS33 dataset, although with lower
+overall AUCs. FMCIB again led with an AUC of 0.675 (95% CI: 0.655–0.696), followed by ModelsGenesis at
+0.645 (95% CI: 0.624–0.666). Voco (AUC: 0.507) and CTClip19 (AUC: 0.494) performed close to random
+chance. VISTA3D achieved an AUC of 0.607 (95% CI: 0.589–0.625), with other models scoring between 0.5
+and 0.6 (Fig. 1a).
+Prognostic Performance Across Lung, Kidney, and Liver Cancer Datasets
+In prognostic tasks, model performance generally decreased compared to diagnostics. For 2-year overall
+survival prediction in the NSCLC-Radiomics34 dataset, VISTA3D (AUC: 0.582, 95% CI: 0.545–0.62), FMCIB
+(AUC: 0.577, 95% CI: 0.549–0.605), and ModelsGenesis (AUC: 0.577, 95% CI: 0.539–0.614) were the top
+performers. CTClip (AUC: 0.449) and Voco (AUC: 0.526) performed worst (Fig. 1a). On the NSCLC
+Radiogenomics35 dataset for predicting NSCLC survival, VISTA3D (AUC: 0.622, 95% CI: 0.566–0.677) and
+CTFM36 (AUC: 0.620, 95% CI: 0.572–0.668) achieved the highest AUCs, followed closely by Merlin37 (AUC:
+0.612) and ModelsGenesis (AUC: 0.609). Voco (AUC: 0.461) and CTClip (AUC: 0.510) showed the lowest
+performance (Fig. 1a). For renal cancer prognosis (2-year overall survival) using C4KC-KiTS38, ModelsGenesis
+yielded the highest AUC of 0.733 (95% CI: 0.670–0.796), with SUPREM39 second at 0.718 (95% CI: 0.672
+0.764). CTFM (AUC: 0.463) and CTClip (AUC: 0.493) performed worst (Fig. 1a). In predicting colorectal
+cancer liver metastases survival (Colorectal-Liver-Metastases40), only FMCIB achieved an AUC substantially
+above random chance at 0.572 (95% CI: 0.509–0.644). ModelsGenesis was the next best with an AUC of
+0.530 (95% CI: 0.458–0.601), while other models performed near the random baseline (Fig. 1a).
+Aggregate Performance and Ranking Across Datasets
+Cross-dataset analysis revealed consistent performance patterns. FMCIB demonstrated strong overall
+performance, ranking rst in three of the six datasets (LUNA16, DLCS, Colorectal-Liver-Metastases) and third
+in NSCLC-Radiomics (Fig. 1b). ModelsGenesis also showed high consistency, ranking rst or second in four
+datasets (LUNA16, DLCS, NSCLC-Radiomics, C4KC-KiTS) (Fig. 1b). Performance generally followed a
+trajectory starting highest in LUNA16, decreasing through DLCS and NSCLC prognostic tasks, partially
+recovering in C4KC-KiTS, and declining again in Colorectal-Liver-Metastases (Fig. 1c). Task-speci c strengths
+were observed; FMCIB excelled in diagnostic tasks, while VISTA3D showed relatively stronger performance in
+prognostic tasks, achieving the top rank in NSCLC-Radiogenomics. The top three models (FMCIB,
+ModelsGenesis, VISTA3D) exhibited similar performance trends across the datasets (Fig. 1c).
+Embedding Stability and Robustness to Input Variations
+
+
+Page 5/20
+Test-retest stability evaluated on the RIDER dataset41, simulating scanning variability, was high for most
+models, showing average cosine similarities between 0.97 and 1.00. However, Merlin showed lower stability
+with an average similarity of 0.81, and CTClip scored 0.93 (Fig. 2a). Robustness to variations in input seed
+points (annotation noise) was assessed using Cohen's Kappa for agreement across 50 trials. CTFM showed
+the highest agreement (Kappa: 0.90), followed by SUPREM (0.87) and MedImageInsight42 (0.85). FMCIB
+maintained good agreement (Kappa: 0.70). In contrast, Voco demonstrated very poor agreement (Kappa:
+0.05), with CTClip (0.29) and Merlin (0.36) also showing low robustness (Fig. 2b).
+Saliency Map Analysis for Explainability
+Saliency maps generated via feature-based occlusion sensitivity36 indicated model focus areas. FMCIB and
+ModelsGenesis consistently produced saliency maps highlighting tumor regions across multiple datasets.
+VISTA3D maps sometimes focused on high-intensity bone structures when present, and a general tendency
+towards high-intensity regions was present across several models. CTClip, Voco, and Merlin failed to
+generate saliency maps clearly indicating tumor-speci c regions (Fig. 2c).
+Similarity Relationships Between Foundation Model Embeddings
+The relationships between the feature/embedding spaces learned by different models were examined using
+mutual k-nearest neighbor43 overlaps within each dataset. Consistent trends showed higher overlaps
+between embeddings from ModelsGenesis-VISTA3D, FMCIB-ModelsGenesis, and FMCIB-VISTA3D pairs
+across multiple datasets (Fig. 3a). These pairs frequently involved the top-performing models identi ed
+earlier. Alignment calculations further quanti ed these relationships; VISTA3D and ModelsGenesis
+embeddings showed the highest average alignment with FMCIB embeddings (scores of 2.85 and 2.69,
+respectively) (Fig. 3b). The maximum average alignment observed was between VISTA3D and
+ModelsGenesis (score of 3.89) (Fig. 3c, 3d), suggesting a convergence of feature representations among
+these high-performing models.
+DISCUSSION
+In this study, we conducted the rst comprehensive benchmarking of ten distinct foundation models (FMs)
+as feature extractors for quantitative tumor imaging tasks across six diverse, publicly available oncology
+datasets. Our evaluation includes predictive performance for diagnostic and prognostic endpoints,
+robustness to common sources of image variability, attribution analysis via saliency mapping, and an
+exploration of representational similarities between models. The results reveal signi cant differences in the
+ability of different FM embeddings for these downstream tasks, highlighting the challenges of model
+selection. Notably, we identi ed FMCIB, ModelsGenesis, and VISTA3D as exhibiting consistently strong
+performance across the range of datasets and clinical endpoints evaluated. Furthermore, this superior
+performance is often correlated with enhanced robustness and, for FMCIB and ModelsGenesis, biologically
+plausible saliency maps, suggesting these models capture more reliable and potentially interpretable
+quantitative phenotypes.
+
+
+Page 6/20
+The popularity of FMs, pre-trained using varied architectures, datasets, and self-supervised objectives,
+presents both opportunity21 and complexity16 for domain-speci c applications like quantitative tumor
+imaging. While numerous benchmarks exist for general computer vision44–46 and natural language
+processing47,48, and more recently within the broader medical eld (e.g., BenchMD49, MedArena25), a
+dedicated evaluation framework comparing FMs speci cally for their ability to generate predictive
+quantitative radiomic signatures remains missing. Previous benchmarking efforts in tumor imaging have
+primarily focused on standardizing traditional feature extraction pipelines or comparing classical machine
+learning algorithms applied to those features50,51. Our work directly addresses this gap, providing a much
+needed resource for researchers seeking to leverage the representational power of FMs for biomarker
+discovery in oncology, analogous to how earlier benchmarks guided progress in other elds.
+Our analysis across models spanning different eras of deep learning architectures (from UNets52 to
+Transformers53) and pre-training paradigms (restorative, contrastive, generative, segmentation-based)
+yielded several interesting observations. Perhaps most striking was the robust performance of
+ModelsGenesis, a relatively older model based on a simple UNet architecture and pre-trained using a
+restorative objective on only ~ 600 CT scans from a single LIDC dataset. Its consistent effectiveness across
+diverse anatomies and tasks suggests that its pre-training, focused on recovering corrupted inputs, may
+instill representations particularly robust to noise and adept at capturing fundamental tissue characteristics
+relevant for radiomics, even without exposure to vast datasets or explicit oncological tasks during pre
+training. Similarly, FMCIB, which employs contrastive learning to achieve invariance against various image
+transformations21, also demonstrated strong, robust performance, reinforcing the hypothesis that pre
+training objectives emphasizing robustness to transformations can yield powerful general-purpose
+embeddings for quantitative analysis. In contrast, VISTA3D30, leveraging segmentation pre-training on a large,
+diverse dataset including tumors, likely bene ts from learning spatial features relevant to tumor
+characterization through its unique ne-grained supervoxel segmentation pre-training. The more recent
+PASTA54 model, despite sophisticated multi-stage pre-training involving synthetic tumors, yielded less
+performant embeddings in our benchmark, suggesting that while potentially powerful for ne-tuning on
+speci c tasks (as shown in its original publication), its raw embeddings may not generalize as effectively for
+the broad range of quantitative radiomic tasks studied here. These ndings collectively highlight that the
+choice of pre-training strategy and data signi cantly impacts the downstream utility of FM embeddings, and
+that newer or larger models are not invariably superior for every application.
+As access to large-scale datasets and computational resources continues to grow, the landscape of FMs will
+undoubtedly become even more crowded. Comparing these models effectively, especially as performance on
+speci c tasks begins to saturate, becomes increasingly critical. Inspired by concepts such as the Platonic
+Representation Hypothesis43, which suggests that optimal representations might converge towards a shared
+underlying structure, we investigated the similarity between the representation spaces of the FMs. Our
+analysis revealed that the models demonstrating stronger aggregate performance (notably FMCIB and
+ModelsGenesis) also exhibited signi cantly higher representational similarity, as measured by mutual
+neighbor analysis. This convergence among top-performing models, further corroborated by qualitative
+similarities in their saliency maps, suggests they may be learning overlapping, potentially fundamental, image
+
+
+Page 7/20
+features crucial for oncological prediction. This observation highlights possibilities regarding model
+interchangeability or ensembling strategies in the future, where understanding representational alignment
+could guide the selection of complementary models.
+We acknowledge several limitations inherent in this study. First, our benchmark relies exclusively on six fully
+public datasets. While this choice maximizes accessibility and reproducibility, it limits the scale and diversity
+compared to potentially available restricted-access datasets. Second, our evaluation is currently image-only,
+potentially being unfair to the assessment of multimodal FMs that integrate text or other data types.
+However, the lack of availability of suitable public datasets with paired imaging and clinical text presents a
+signi cant challenge in this context. Third, our methodology focuses solely on evaluating the xed
+embeddings extracted from the FMs, without task-speci c ne-tuning. While ne-tuning can often boost
+performance on a target task, we argue that evaluating the raw embeddings provides a better assessment of
+the foundational representational power learned during pre-training – a strong foundational embedding
+should inherently capture rich image properties bene cial for downstream tasks, and should correlate with
+ne-tuning performance. Future work could explicitly compare embedding performance versus ne-tuning
+outcomes within this framework. Finally, for downstream prediction, we employed a simple k-nearest
+neighbor classi er to minimize confounding factors from complex modeling choices, though exploring a
+wider range of classi ers could be future work..
+In conclusion, this study introduces a comprehensive benchmark for evaluating foundation models in
+quantitative tumor imaging, providing critical insights into the performance, robustness, and underlying
+representational characteristics of ten prominent models across diverse oncological tasks. Our ndings
+reveal that model selection requires careful consideration, with FMCIB, ModelsGenesis, and VISTA3D
+emerging as particularly promising candidates. Crucially, we present not only these results but also an open
+source, extensible framework for systematic and reproducible integration of new foundation models and
+dataset. We hope this work will signi cantly push forward the adoption and rigorous evaluation of these
+foundation models, accelerating progress in quantitative imaging for precision oncology.
+METHODS
+Design of TumorImagingBench Evaluation
+The TumorImagingBench is constructed to evaluate tumor imaging (radiomic) signatures' capacity to
+quantify diverse radiological phenotypes of cancer. It encompasses six publicly available datasets: LUNA16
+and DLCS for lung cancer diagnostics, focusing on nodule malignancy; NSCLC-Radiomics and NSCLC
+Radiogenomics for assessing prognosis post-surgery and/or radiotherapy in non-small cell lung cancer
+patients; C4KC-KiTs for renal carcinoma prognosis post-partial or radical nephrectomy; and Colorectal-Liver
+Metastases for assessing prognosis in colorectal cancer patients with liver metastases post-hepatic
+resection. The selection of diverse endpoints across these datasets highlights the generalizability of selected
+radiomics signatures.
+LUNA1631: A curated selection from the LIDC-IDRI database, featuring 888 thoracic CT scans (diagnostic and
+lung screening) from 7 academic centers and 8 imaging companies. It includes 1,186 lung nodules, each
+
+
+Page 8/20
+annotated for location and attributes like internal composition, calci cation, and malignancy by a consensus
+of at least 3 out of 4 radiologists. For a speci c evaluation mentioned, a subset of 677 nodules was chosen,
+all having at least one indication of malignancy suspicion.
+DLCS55: A dataset from the Duke Health system featuring 2,487 nodules from 1,613 patients. Nodules,
+initially agged by AI and veri ed by a medical student (with selective radiologist oversight), include 3D
+bounding boxes, Lung-RADS annotations, and cancer outcomes. The selection followed Lung-RADS v2022
+criteria, focusing on nodules ≥ 4 mm or in central/segmental airways. A subset of the dataset containing
+1714 scans made publicly available with pathology con rmed malignancies was used in this study.
+NSCLC-Radiomics34: An independent test set for prognostication networks derived from the MAASTRO Clinic
+(Maastricht, NL). This set consisted of CT scans from 421 patients, selected from a cohort of 422 individuals
+with stage I-IIIB NSCLC treated with radiation therapy. Key characteristics include annotated primary Gross
+Tumor Volumes (GTVs), delineated by radiation oncologists using FDG PET-CT scans (Siemens Biograph, +/
+contrast), and patients being right-censored for two-year survival. The chosen end-point for prediction is 2
+year survival from treatment date. .
+NSCLC-Radiogenomics35: A dataset of 211 stage I-IV NSCLC patients from Stanford University and the Palo
+Alto VA (recruited 2008-2012, referred for surgery) who had preoperative CT and PET/CT scans (variable
+equipment/protocols). Tumor segmentations reviewed by two radiologists are available for 144 patients. The
+dataset also includes molecular data (EGFR/KRAS/ALK mutations, gene expression, RNA-seq). Our study
+focused on 133 patients with annotated Gross Tumor Volumes (GTVs), right-censored for two-year survival.
+This subset served as an independent test set for prognostication and subsequent biological investigation of
+our networks. The chosen end-point for prediction is 2-year survival post surgery.
+C4KC-KiTS38: A dataset of patients who underwent partial or radical nephrectomy for renal tumors at the
+University of Minnesota Medical Center between 2010 and 2018 were considered for inclusion in our
+analysis. Cases lacking preoperative arterial phase abdominal CT imaging were excluded. From the eligible
+population, 300 cases were randomly selected for potential inclusion. Of these, 210 had complete tumor
+segmentation data available. After excluding patients lost to follow-up prior to the event of interest, our nal
+cohort for this study comprised 134 patients. For multi-tumor cases, we used the largest tumor volume to
+determine the seed point for our computational analysis. The chosen end-point for prediction is 2-year
+survival post nephrectomy.
+Colorectal-Liver-Metastases40: A dataset of single-institution consecutive series of patients who underwent
+colorectal liver metastases (CRLM) resection with matched preoperative CT scans. Inclusion required:
+pathologically con rmed CRLM, available pathologic data of non-tumoral liver parenchyma and tumor, and
+preoperative portal venous contrast-enhanced MDCT within 6 weeks of resection. Patients with 90-day
+mortality, <24 months follow-up, preoperative hepatic artery infusion chemotherapy, local tumor ablation, >3
+wedge resections, or no visible tumor on preoperative imaging, were excluded. For our analysis, we selected
+the largest tumor from each patient, resulting in a nal cohort of 194 patients after excluding those lost to
+follow-up. The chosen end-point for prediction is 2-year survival post resection..
+
+
+Page 9/20
+Selection of FM Radiomic Embedding Models
+We selected ten pre-trained models as embeddings to establish a radiomic signature for provided computed
+tomography images. Models span from 2020 to the latest in 2025, capturing prevalent design choices in pre
+trained model development over ve years. The earliest model, ModelsGenesis, employs a simple UNet
+convolutional network, while the most recent model, PASTA, utilizes a sophisticated nnUNet framework in a
+multimodal scheme. CT-ViT and MedImageInsight, recent models, incorporate joint text-vision approaches
+and transformer architectures. Table 1 presents a comparative analysis of these approaches based on
+several critical design choices.
+Table 1: Comparative analysis pre-trained/foundation models with their corresponding pre-training
+frameworks, architectural speci cations, and training datasets. The table highlights various models, their
+meta-architectural designs, and structural con gurations. Pre-training datasets are summarized with relevant
+characteristics. The speci c downstream evaluation tasks that utilized these pre-trained models are also
+enumerated to demonstrate model applicability and performance across domains.
+
+
+Page 10/20
+Model Metaarchitecture
+/ Pre-training design
+Architecture Dataset Params Evaluated Tasks
+FMCIB21 Tumor
+positive + Negativemining SimCLR
+3D ResNet50
+11,467 scans from DeepLesion
+184M Patch-based diagnosis and prognosis
+CT-FM36 3D image
+based contrastive pre-training promoting awareness of 3D structure.
+3D SegResNet
+148k scans from Imaging Data Commons (multiple datasets)
+77M Whole-body and tumor segmentation, head CT triage, medical image retrieval, semantic understanding
+CT-CLIP19 Contrastive
+languageimage pretraining framework for 3D chest CTs using radiology reports
+3D ViT 25,692 scans from CT-RATE dataset
+25M Multiabnormality detection, case retrieval, zeroshot classi cation
+PASTA54 Two-stage
+process focusing on semantic segmentation and textimage alignment on synthetic tumors
+nnUNet 30k scans from PASTA-GEN30k dataset
+127M Few-shot and zero-shot segmentation, tumor staging and prognosis,lesion report generation
+VISTA3D30 Supervised
+multi-instance training along with supervoxel supervision and separate heads for interactive segmentation
+3D SegResNet
+11454 scans from 15 different datasets
+175M Segmentation tasks across various anatomical structures and lesion (+ Interactive)
+VOCO32 Large-scale
+3D medical image pretraining with geometric context priors.
+3D SwinUNETR
+160k CTs from 30 public datasets
+295M Segmentation, classi cation, registration, and vision-language tasks
+
+
+Page 11/20
+SUPREM39 Supervised
+pre-training on AbdomenAtlas 1.1, combining large-scale datasets with per-voxel annotations.
+3D UNet 9,262 scans from AbdomenAtlas1.1
+19M Segmentation tasks across multiple datasets, demonstrating transfer learning capabilities
+Merlin37 Vision
+language foundation model for 3D CT, trained with EHR and radiology reports
+3D UNet 15,331 CT scans along with radiology reports
+270M Zero-shot classi cation, phenotype classi cation, radiology report generation, 3D segmentation
+MedImageInsight42 Two-tower
+architecture optimized with UniCL objective f.
+2D ViT 3.7M imagetext/label/age pairs across several datasets
+616M Image-text search, imageimage search, report generation, and task ne-tuning
+ModelsGenesis29 Image
+restoration on 3D Chest CT volumes
+3D UNet 623 scans from LUNA16 dataset
+7M Segmentation and classi cation tasks across ve target 3D applications
+FMCIB is a foundation model designed to distinguish between lesions and non-lesions at the patch level in
+medical imaging. It aims to enhance the detection and characterization of cancerous lesions by leveraging
+self-supervised learning techniques.
+CT-FM is a large-scale 3D image-based pre-trained model speci cally developed for various radiological
+tasks, including segmentation and classi cation. It was trained on a substantial dataset of CT scans and
+demonstrated superior performance across multiple tasks compared to state-of-the-art models. The model's
+architecture allows it to effectively cluster anatomical regions and identify similar structures across scans,
+making it a robust tool for medical image analysis
+CT-CLIP is a novel 3D adaptation of the CLIP model, designed for multi-abnormality detection in chest CT
+scans. It utilizes contrastive learning to align CT volumes with corresponding radiology reports, enabling
+zero-shot classi cation capabilities. This model excels in detecting multiple abnormalities without the need
+for extensive manual annotations, showcasing its potential for e cient clinical applications
+PASTA is a 3D-CT foundation model that addresses data scarcity in oncology by synthesizing lesions across
+various organs and tumor types. It utilizes a generative model to create a large dataset of synthetic CT scans,
+which enhances its training for lesion segmentation and vision-language alignment tasks. PASTA has shown
+exceptional performance in cross-domain transfer learning, outperforming existing models in multiple
+evaluation tasks
+
+
+Page 12/20
+VISTA3D is a versatile imaging segmentation and annotation model that supports both automatic and
+interactive segmentation of 3D medical images. It is the rst uni ed foundation model to achieve state-of
+the-art performance across 127 classes and is designed to facilitate e cient human correction through its
+interactive features. VISTA3D integrates a novel supervoxel method to enhance zero-shot performance,
+making it a signi cant advancement in 3D medical imaging
+VOCO is a large-scale 3D medical image pre-training framework that leverages geometric context priors to
+learn consistent semantic representations. It is built on a substantial dataset of CT volumes and employs a
+novel pretext task for contextual position predictions. VOCO has demonstrated superior performance across
+various downstream tasks, establishing itself as a leading model in the eld of medical imaging.
+SUPREM is a suite of pre-trained models that provides state-of-the-art performance in organ and tumor
+segmentation tasks. It is based on supervised pre-training methodologies and has been shown to outperform
+models trained from scratch. SUPREM's architecture includes various backbones, allowing it to adapt
+effectively to different medical imaging tasks
+Merlin is a vision-language foundation model designed for interpreting abdominal CT scans. It integrates
+structured electronic health record (EHR) data and unstructured radiology reports to perform a variety of
+tasks, including zero-shot classi cation and report generation. Merlin's architecture allows it to generalize
+across multiple downstream tasks, making it a versatile tool for clinical applications
+MedImageInsight is a lightweight foundation model for medical imaging that spans multiple modalities,
+including X-ray, CT, and MRI and is trained via image-text/label/age alignment. It achieves state-of-the-art
+performance on various datasets and supports both classi cation and image retrieval tasks. The model is
+designed to be adaptable and e cient, making it suitable for real-world clinical applications.
+ModelsGenesis is a collection of models built from unlabeled 3D imaging data using a restorative
+reconstruction-based self-supervised method. It aims to generate powerful application-speci c target
+models through transfer learning. The models demonstrate strong performance across various medical
+imaging tasks, emphasizing their potential for broad applicability in clinical settings
+Embedding/Feature extraction con guration
+Our feature extraction con guration involved a very similar procedure across all the models. For the
+segmentation focused models, we took the embeddings from the last layers of the encoder and added an
+average pooling on top to compress the feature representations in the spatial dimension. For non
+segmentation models, the last layer of the model was taken in a similar fashion and average pooled. For
+MedImageInsight, a 2D model, we averaged across all 3D slices to obtain our embedding, as recommended
+in the original study.
+K-Nearest Neighbor Modelling setup
+Final layer embeddings were used as radiomic features for each sample. These features were used to predict
+outcomes using a k-nearest neighbor model. We also used cosine distance for the neighbor model. Models
+were trained using 10-fold cross-validation and results were aggregated across the 10 runs. Optuna
+
+
+Page 13/20
+hyperparameter tuning was used for each run independently to select the optimal number of neighbors for
+the task from a range of 1 to 50. 95% con dence intervals were calculated using the 10-fold cross-validation.
+Robustness and Saliency Evaluation
+We evaluated model robustness through multiple complementary approaches. First, to assess test-retest
+reliability, we utilized the RIDER dataset—a collection of chest CT scans from 26 patients where each patient
+underwent two scans within a 15-minute interval. For each model, we calculated the cosine similarity
+between embeddings generated from these paired scans. Higher cosine similarity values indicate greater
+robustness to normal scanning variability. To evaluate sensitivity to input variations, we simulated annotation
+variability by generating 50 random perturbations of each seed point. These perturbations followed a three
+dimensional multivariate normal distribution (zero mean, diagonal covariance matrix) with a variance of 16
+voxels in each dimension. We then trained models on one trial and compared predictions across all trials,
+measuring agreement using Cohen's Kappa after converting continuous predictions to categorical values. We
+implemented occlusion sensitivity analysis to identify image regions most in uential to model predictions.
+This approach systematically occludes different regions of the input image and measures resulting changes
+in the output embeddings using cosine distance. Regions causing larger embedding deviations when
+occluded are considered more salient to the model's feature extraction process. We generated and compared
+these saliency maps across all models to assess their focus areas.
+Mutual K-Nearest Neighbor Evaluation
+To compare feature representations between models, we employed mutual k-nearest neighbor analysis. For
+each sample, we identi ed its 10 nearest neighbors in the embedding space generated by each model. We
+then quanti ed the overlap between neighbor sets across different models. This overlap metric reveals
+similarities in how different models structure their feature spaces and cluster similar samples, providing
+insight into which models learn comparable representations despite architectural differences.
+Declarations
+ACKNOWLEDGEMENTS
+The authors acknowledge nancial support from NIH (H.J.W.L.A: NIH-USA U24CA194354, NIH-USA
+U01CA190234, NIH-USA U01CA209414, NIH-USA R35CA22052, and NIH-USA U54CA274516-01A1) and the
+European Union - European Research Council (H.J.W.L.A: 866504).
+DATA AVAILABILITY
+All datasets used in this study are publicly available and can be downloaded from their respective Zenodo,
+IDC56 and TCIA57 sources. Links to the dataset are available through the data citations.
+CODE AVAILABILITY
+The complete pipeline used in this study can be accessed either from the AIM webpage or directly on
+https://github.com/AIM-Harvard/TumorImagingBench .
+
+
+Page 14/20
+Code included for 1) Data preprocessing and creating annotation les, 2) Extracting features through a
+systematic interface for each model across all dataset, 3) Evaluation pipelines for building models and post
+evaluation.
+References
+1. Adi-Wauran, E., Krishnapillai, S., Uleryk, E., Saeedi, S. & Bombard, Y. Patient-centred care in precision
+oncology: A systematic review. PatientEducCouns136, 108753 (2025).
+2. Hricak, H. etal.Advances and challenges in precision imaging. LancetOncol26, e34–e45 (2025).
+3. Imaging in Clinical Oncology. Radiology(2015) doi:10.1148/radiol.14144052.
+4. Lambin, P. etal.Radiomics: extracting more information from medical images using advanced feature
+analysis. Eur.J.Cancer48, 441–446 (2012).
+5. Aerts, H. J. W. L. etal.Decoding tumour phenotype by noninvasive imaging using a quantitative
+radiomics approach. Nat.Commun.5, 4006 (2014).
+. Mu, W., Schabath, M. B. & Gillies, R. J. Images Are Data: Challenges and Opportunities in the Clinical
+Translation of Radiomics. CancerRes82, 2066–2068 (2022).
+7. Huang, E. P. etal.Criteria for the translation of radiomics into clinically useful tests. Nat.Rev.Clin.Oncol.
+20, 69–82 (2023).
+. Cobo, M., Menéndez Fernández-Miranda, P., Bastarrika, G. & Lloret Iglesias, L. Enhancing radiomics and
+Deep Learning systems through the standardization of medical imaging work ows. SciData10, 732
+(2023).
+9. Limkin, E. J. etal.Promises and challenges for the implementation of computational medical imaging
+(radiomics) in oncology. Ann.Oncol.28, 1191–1206 (2017).
+10. Kazmierski, M. etal.Multi-institutional Prognostic Modeling in Head and Neck Cancer: Evaluating Impact
+and Generalizability of Deep Learning and Radiomics. CancerResCommun3, 1140–1151 (2023).
+11. Bommasani, R. etal.On the Opportunities and Risks of Foundation Models. arXiv[cs.LG](2021).
+12. Brown, T. B. etal.Language Models are Few-Shot Learners. (2020).
+13. Yuan, L. etal.Florence: A New Foundation Model for Computer Vision. (2021).
+14. Girdhar, R. etal.ImageBind: One Embedding Space To Bind Them All. (2023).
+15. Oquab, M. etal.DINOv2: Learning Robust Visual Features without Supervision. (2023).
+1 . Thieme, A. etal.Foundation Models in Healthcare: Opportunities, Risks & Strategies Forward. in
+ExtendedAbstractsofthe2023CHIConferenceonHumanFactorsinComputingSystems(Association
+for Computing Machinery, New York, NY, USA, 2023). doi:10.1145/3544549.3583177.
+17. Moor, M. etal.Foundation models for generalist medical arti cial intelligence. Nature616, 259–265
+(2023).
+1 . Paschali, M. etal.Foundation models in radiology: What, how, why, and why not. Radiology314, e240597
+(2025).
+19. Hamamci, I. E. etal.Developing generalist foundation models from a multimodal dataset for 3D
+computed tomography. arXiv[cs.CV](2024).
+
+
+Page 15/20
+20. Zhou, H.-Y., Adithan, S., Acosta, J. N., Topol, E. J. & Rajpurkar, P. A generalist learner for multifaceted
+medical image interpretation. arXiv[cs.CV](2024).
+21. Pai, S. etal.Foundation model for cancer imaging biomarkers. NatMachIntell6, 354–367 (2024).
+22. Zheng, L. etal.LMSYS-Chat-1M: A Large-Scale Real-World LLM Conversation Dataset. arXiv[cs.CL]
+(2023).
+23. Chiang, W.-L. etal.Chatbot Arena: An open platform for evaluating LLMs by human preference. ICML
+abs/2403.04132, (2024).
+24. Nayak, S. etal.Benchmarking Vision Language Models for cultural understanding. arXiv[cs.CV](2024).
+25. MedArena - LLM Arena for Clinicians. https://medarena.ai/login.
+2 . Chen, S. etal.Cross-Care: Assessing the healthcare implications of pre-training data on language model
+bias. arXiv[cs.CL](2024).
+27. Chen, H., Fang, Z., Singla, Y. & Dredze, M. Benchmarking large language models on answering and
+explaining challenging medical questions. ArXivabs/2402.18060, (2024).
+2 . Bassi, P. R. A. S. etal.Touchstone benchmark: Are we on the right way for evaluating AI algorithms for
+medical segmentation? arXiv[cs.CV](2024).
+29. Zhou, Z. etal.Models Genesis: Generic Autodidactic Models for 3D Medical Image Analysis. Med.Image
+Comput.Comput.Assist.Interv.11767, 384–393 (2019).
+30. He, Y. etal.VISTA3D: Versatile Imaging SegmenTation and annotation model for 3D computed
+tomography. arXiv[cs.CV](2024).
+31. Setio, A. A. A. etal.Validation, comparison, and combination of algorithms for automatic detection of
+pulmonary nodules in computed tomography images: The LUNA16 challenge. Med.ImageAnal.42, 1
+13 (2017).
+32. Wu, L., Zhuang, J. & Chen, H. Large-scale 3D medical image pre-training with geometric context priors.
+arXiv[cs.CV](2024).
+33. Tushar, F. I. etal.AI in lung health: Benchmarking detection and diagnostic models across multiple CT
+scan datasets. arXiv[cs.CV](2024).
+34. Aerts, H. J. W. L. etal.Data From NSCLC-Radiomics. The Cancer Imaging Archive
+https://doi.org/10.7937/K9/TCIA.2015.PF0M9REI (2019).
+35. Napel, S. & Plevritis, S. K. NSCLC Radiogenomics: Initial Stanford Study of 26 cases. The Cancer Imaging
+Archive https://doi.org/10.7937/K9/TCIA.2014.X7ONY6B1 (2014).
+3 . Pai, S. etal.Vision foundation models for computed tomography. arXiv[eess.IV](2025).
+37. Blankemeier, L. etal.Merlin: A vision language foundation model for 3D computed tomography. arXiv
+[cs.CV](2024).
+3 . Heller, N. etal.C4KC KiTS Challenge Kidney Tumor Segmentation Dataset. The Cancer Imaging Archive
+https://doi.org/10.7937/TCIA.2019.IX49E8NX (2019).
+39. Li, W., Yuille, A. & Zhou, Z. How well do supervised 3D models transfer to medical imaging tasks? arXiv
+[eess.IV](2025).
+
+
+Page 16/20
+40. Simpson, A. L. etal.Preoperative CT and survival data for patients undergoing resection of Colorectal
+Liver Metastases (Colorectal-Liver-Metastases). The Cancer Imaging Archive
+https://doi.org/10.7937/QXK2-QG03 (2023).
+41. Zhao, B., Schwartz, L. H., Kris, M. G. & Riely, G. J. Coffee-break lung CT collection with scan images
+reconstructed at multiple imaging parameters. The Cancer Imaging Archive
+https://doi.org/10.7937/K9/TCIA.2015.U1X8A5NR (2015).
+42. Codella, N. C. F. etal.MedImageInsight: An open-source embedding model for general domain medical
+imaging. arXiv[eess.IV](2024).
+43. Huh, M., Cheung, B., Wang, T. & Isola, P. The platonic representation hypothesis. arXiv[cs.LG](2024).
+44. Russakovsky, O. etal.ImageNet Large Scale Visual Recognition Challenge. arXiv[cs.CV](2014).
+45. Singh, S. etal.Benchmarking object detectors with COCO: A new path forward. arXiv[cs.CV](2024).
+4 . Geiger, A., Lenz, P. & Urtasun, R. Are we ready for autonomous driving? The KITTI vision benchmark suite.
+in 2012IEEEConferenceonComputerVisionandPatternRecognition3354–3361 (IEEE, 2012).
+doi:10.1109/cvpr.2012.6248074.
+47. Song, Y. etal.GlobalBench: A benchmark for global progress in natural language processing. arXiv
+[cs.CL](2023).
+4 . Kayser, M. etal.E-ViL: A dataset and benchmark for natural language explanations in vision-language
+tasks. arXiv[cs.CV](2021).
+49. Wantlin, K. etal.BenchMD: A benchmark for uni ed learning on medical images and sensors. arXiv
+[cs.CV](2023).
+50. Parmar, C., Grossmann, P., Bussink, J., Lambin, P. & Aerts, H. J. W. L. Machine Learning methods for
+Quantitative Radiomic Biomarkers. Sci.Rep.5, 13087 (2015).
+51. Woznicki, P., Laqua, F. C., Al-Haj, A., Bley, T. & Baeßler, B. Addressing challenges in radiomics research:
+systematic review and repository of open-access cancer imaging datasets. InsightsImaging14, 216
+(2023).
+52. Ronneberger, O., Fischer, P. & Brox, T. U-Net: Convolutional Networks for Biomedical Image
+Segmentation. arXiv[cs.CV](2015).
+53. Vaswani, A. etal.Attention is all you need. arXiv[cs.CL](2017).
+54. Lei, W. etal.A data-e cient pan-tumor foundation model for oncology CT interpretation. arXiv[eess.IV]
+(2025).
+55. Wang, A. etal.Duke Lung Cancer Screening Dataset 2024. Zenodo
+https://doi.org/10.5281/ZENODO.10782890 (2024).
+5 . Fedorov, A. etal.NCI Imaging Data Commons. CancerRes.81, 4188–4193 (2021).
+57. Clark, K. etal.The Cancer Imaging Archive (TCIA): maintaining and operating a public information
+repository. J.Digit.Imaging26, 1045–1057 (2013).
+Figures
+
+
+Page 17/20
+Figure 1
+An overview of the data processing and analysis pipeline for TumorImagingBench. The pipeline includes
+multiple stages, including data processing with diverse datasets (LUNA16, DLCS, NSCLC-Radiomics, NSCLC
+Radiogenomics, C4KC-KiTS, Colorectal-Liver-Metastases), feature extraction, feature evaluation through
+embedding and nearest neighbor evaluation, and target prediction. The right panel lists foundation models
+utilized for predictions, such as VISTA3D, Merlin, CT-CLIP, and others.
+
+
+Page 18/20
+Figure 2
+Comparative performance of deep learning feature extractors across cancer imaging datasets. a. AUC scores
+of nine models evaluated on six cancer datasets of TumorImagingBench with sample sizes noted b.Heat
+map showing model rankings (#1-#7) across datasets. c. Performance trajectories of top-ranked models
+across all datasets.
+
+
+Page 19/20
+Figure 3
+Robustness analysis and feature attribution of deep learning models across cancer imaging datasets. a,
+Average similarity scores demonstrating model embedding stability in test-retest scenarios, with most
+models showing high reproducibility (>0.95). b, Box plots displaying model agreement when varying input
+seed points, revealing signi cant variability in robustness across different extractors. c, Heatmaps of salient
+regions identi ed through occlusion sensitivity analysis across all model-dataset combinations, illustrating
+differences in feature attention patterns among the nine extractors across six cancer imaging datasets.
+
+
+Page 20/20
+Figure 4
+Alignment and average alignment between models. a. Heatmaps illustrating model overlap across different
+datasets, measured using mutual k-nearest neighbors, shown in varying shades of green to indicate the
+degree of overlap. (b-d) Bar charts presenting average alignment for top performing models: FMCIB,
+ModelsGen, and VISTA3D, highlighting alignment differences across models.

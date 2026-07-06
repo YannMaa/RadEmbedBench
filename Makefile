@@ -63,13 +63,13 @@ type:  ## Run mypy.
 
 test:  ## Run pytest (unit tests + integration tests, sequentially to avoid faiss/torch conflict).
 	WANDB_MODE=disabled $(UV) run pytest -q tests/unit/
-	WANDB_MODE=disabled $(UV) run pytest -q tests/test_configs.py tests/test_smoke.py
+	WANDB_MODE=disabled $(UV) run pytest -q tests/test_configs.py tests/test_smoke.py tests/test_cbmir_pipeline.py tests/test_medfmc_pipeline.py
 
 test-unit:  ## Run unit tests only (no torch, fast).
 	WANDB_MODE=disabled $(UV) run pytest -q tests/unit/
 
-test-integration:  ## Run integration tests only (smoke + config).
-	WANDB_MODE=disabled $(UV) run pytest -q tests/test_configs.py tests/test_smoke.py
+test-integration:  ## Run integration tests only (smoke + config + CBMIR/MedFMC pipeline).
+	WANDB_MODE=disabled $(UV) run pytest -q tests/test_configs.py tests/test_smoke.py tests/test_cbmir_pipeline.py tests/test_medfmc_pipeline.py
 
 test-cov:  ## Run pytest with coverage (unit tests only to avoid faiss/torch segfault on macOS).
 	WANDB_MODE=disabled $(UV) run pytest --cov=radembedbench --cov-report=term-missing tests/unit/

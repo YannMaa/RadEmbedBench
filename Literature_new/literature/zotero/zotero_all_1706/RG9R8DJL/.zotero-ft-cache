@@ -1,0 +1,70 @@
+arXiv:2505.00228v2 [eess.IV] 10 May 2025
+2025-5-13
+ReXGradient-160K: A Large-Scale Publicly Available Dataset of Chest Radiographs with Free-text Reports
+Xiaoman Zhang1, Julián N. Acosta1, Josh Miller2, Ouwen Huang2,3,4 and Pranav Rajpurkar B1
+1Department of Biomedical Informatics, Harvard Medical School, Boston, MA, USA, 2Gradient Health, Durham, NC, USA,
+3Department of Statistical Science, Duke University, Durham, NC, USA, 4Laplace Institute, Durham, NC, USA
+We present ReXGradient-160K, representing the largest publicly available chest X-ray dataset to date in terms of the number of patients. This dataset contains 160,000 chest X-ray studies with paired radiological reports from 109,487 unique patients across 3 U.S. health systems (79 medical sites). This comprehensive dataset includes multiple images per study and detailed radiology reports, making it particularly valuable for the development and evaluation of AI systems for medical imaging and automated report generation models. The dataset is divided into training (140,000 studies), validation (10,000 studies), and public test (10,000 studies) sets, with an additional private test set (10,000 studies) reserved for model evaluation on the ReXrank benchmark. By providing this extensive dataset, we aim to accelerate research in medical imaging AI and advance the state-of-the-art in automated radiological analysis. Our dataset will be open-sourced at
+https://huggingface.co/datasets/rajpurkarlab/ReXGradient-160K.
+1. Introduction
+The increasing global demand for radiological expertise, coupled with uneven distribution of specialists and growing workloads, has created significant challenges in healthcare delivery. Recent years have seen remarkable advances in artificial intelligence (AI) applications for medical imaging, particularly in developing AI systems that can generate comprehensive radiology reports, aiming to enhance workflow efficiency and expand access to expert-level interpretations (Bannur et al., 2024; Pellegrini et al., 2023; Tanida et al., 2023; Zhou et al., 2024).
+Several large-scale chest X-ray datasets with paired reports have been instrumental in advancing this field. The MIMIC-CXR dataset, comprising 227,835 studies from 65,379 patients treated at Beth Israel Deaconess Medical Center, provided one of the first large-scale collections of radiographs with corresponding free-text reports (Johnson et al., 2019). This was followed by CheXpert Plus, which enhanced the original CheXpert dataset with detailed radiology reports and metadata across 223,228 studies from 64,725 patients, offering improved capabilities for model development and evaluation (Chambon et al., 2024). The IU X-ray dataset, a smaller database with 7,470 imagereport pairs, has been widely used for early development and testing of report generation models (Demner-Fushman et al., 2016).
+However, as AI-assisted medical reporting continues to evolve rapidly, there is a critical need for standardized benchmarks and comprehensive evaluation frameworks. Existing datasets often face limitations regarding consistent data splits, standardized evaluation metrics, and the ability to test model generalization across different clinical settings (Chambon et al., 2024; Johnson et al., 2019). Most notably, these datasets are typically collected from single institutions, which limits their ability to evaluate models’ generalization capabilities across diverse healthcare settings. The Medical AI Data for All (MAIDA) initiative (Saenz et al., 2024) represents another important effort to address the generalizability challenge by establishing a framework for global medical-imaging data sharing across diverse clinical environments. However, its current data collection scale of approximately 100
+Corresponding author(s): Pranav Rajpurkar, pranav_rajpurkar@hms.harvard.edu
+
+
+ReXGradient-160K: A Large-Scale Publicly Available Dataset of Chest Radiographs with Free-text Reports
+Table 1 | Dataset Statistics. Study Statistics show the distribution of studies, unique images, and distinct patients. Report Statistics display the mean number of tokens for each report section (Indication, Comparison, Findings, and Impression).
+Split Study Statistics Report Statistics (Mean Tokens)
+Studies Images Patients Indication Comparison Findings Impression
+Train 140,000 238,968 95,716 5.11 2.65 32.27 11.17 Validation 10,000 17,007 6,964 5.16 2.75 32.92 11.63 Test 10,000 17,029 6,807 5.13 2.78 32.48 11.52
+scans per setting limits its ultimate size.
+To address these challenges, we present ReXGradient-160K, a large-scale, multi-institutional dataset of chest radiographs with paired radiology reports. Our dataset contains 160,000 chest X-ray studies with associated reports from over 100,000 unique patients across multiple medical institutions, making it the largest publicly available multi-site chest X-ray dataset to date. This dataset is complemented by ReXGradient, a private evaluation set of 10,000 studies from 67 U.S. medical sites, which serves as the test set for the ReXrank benchmark (https://rexrank.ai) (Zhang et al., 2024). Together, this comprehensive collection includes multiple images per study and detailed radiology reports, making it particularly valuable for developing and evaluating AI systems for medical imaging and automated report generation. The multi-institutional nature of our dataset provides a unique opportunity to assess and improve the generalization capabilities of AI models across different clinical settings and geographical locations.
+2. Dataset Composition
+ReXGradient-160K comprises 273,004 unique chest X-ray images from 160,000 radiological studies, collected from 109,487 unique patients across 3 U.S. health systems. The dataset is divided into three splits: training (140,000 studies), validation (10,000 studies), and public test (10,000 studies) sets. A single patient may be associated with multiple studies over time, and each study typically contains one or more images. Table 1 provides a comprehensive overview of the dataset statistics across different splits, including the number of studies, unique images, patients, and the mean token counts for each report section.
+2.1. Data De-identification
+Our de-identification process is fully HIPAA compliant and is broken down into 2 parts: text deidentification for reports and imagery metadata, and pixel de-identification for removing protected health information (PHI) found in the imagery specifically. In the cases of names, IDs and dates we resort to pseudonymization to add an additional layer of protection. Names are replaced, IDs are altered and dates are shifted to within 365 days of the actual date. Studies for the same patient undergo the same date shift in order to maintain validity in comparing patient outcomes over time
+2.2. Image Characteristics
+All images in the dataset were originally in DICOM format and have been converted to PNG format using a standardized preprocessing pipeline. The process began with pixel data extraction from DICOM files using pydicom, followed by proper handling of bit depth and photometric interpretation. For MONOCHROME1 images, pixel values were inverted to maintain consistent representation across the dataset. Standard min-max normalization to the full 16-bit range (0-65535) was applied.
+2
+
+
+ReXGradient-160K: A Large-Scale Publicly Available Dataset of Chest Radiographs with Free-text Reports
+Table 2 | Demographic Statistics. Age Statistics show the percentage distribution across age ranges. Sex Statistics display the percentage distribution by gender.
+Split Age Statistics (%) Sex Statistics (%)
+0-20 20-40 40-60 60-80 80+ M F U
+Train 16.9 19.4 25.1 26.0 12.6 49.0 49.5 1.5 Validation 17.9 20.3 25.5 24.0 12.2 48.3 50.4 1.3 Test 17.3 19.6 25.4 24.5 13.2 47.9 50.3 1.8
+In accordance with our data use agreement, images were downsampled to 25% of their original dimensions using cubic interpolation with anti-aliasing to maintain important structural details.
+2.3. Report Structure
+Each radiological report in our dataset is structured into four key sections:
+• Indication: Provides relevant patient background and reason for examination • Comparison: Provides relevant patient background and reason for examination • Findings: Detailed radiological observations • Impression: Summary of key conclusions and recommendations
+To ensure consistent report formatting across all studies, we prompt GPT-4o to extract four key sections from the original reports. Additionally, we implemented a robust post-processing validation step to ensure all sections contained valid content, remove the cases where particular sections might be missing in the original reports.
+2.4. Demographic Distribution
+Table 2 presents the demographic distributions across training, validation, and testing splits. The age distribution shows consistency across all splits, with patients aged 40-80 years representing the largest proportion (approximately 50% of the dataset). The sex distribution exhibits a balanced ratio between male and female patients (approximately 49% male and 50% female) across all splits, with a minimal percentage (1.3-1.8%) of cases with unknown sex information.
+3. Data Records
+All data are available on Huggingface. Access to the ReXGradient-160K dataset requires signing our license on Huggingface. The dataset organizes images into subfolders, with each subfolder named according to the anonymous patient identifier and study ID. Each patient subfolder contains one or multiple studies, with each study containing one or multiple images. For the reports, we provide metadata including PatientID, AccessionNumber, PatientSex, EthnicGroup, PatientAge, PatientWeight, StudyDate, InstitutionName, and Manufacturer.
+Acknowledgement
+This work was supported by the Biswas Family Foundation’s Transformative Computational Biology Grant in Collaboration with the Milken Institute.
+Disclosures
+O.H and J.M are founders and hold equity in Gradient Health, a private company focused on health data accessibility and availability for commercial research. Gradient Health provided the dataset
+3
+
+
+ReXGradient-160K: A Large-Scale Publicly Available Dataset of Chest Radiographs with Free-text Reports
+used in this work and did not provide funding for this research and had no role in its design, execution, or publication.
+References
+Shruthi Bannur, Kenza Bouzid, Daniel C Castro, Anton Schwaighofer, Sam Bond-Taylor, Maximilian Ilse, Fernando Pérez-García, Valentina Salvatelli, Harshita Sharma, Felix Meissen, et al. Maira-2: Grounded radiology report generation. arXiv preprint arXiv:2406.04449, 2024.
+Pierre Chambon, Jean-Benoit Delbrouck, Thomas Sounack, Shih-Cheng Huang, Zhihong Chen, Maya Varma, Steven QH Truong, Chu The Chuong, and Curtis P Langlotz. Chexpert plus: Hundreds of thousands of aligned radiology texts, images and patients. arXiv preprint arXiv:2405.19538, 2024.
+Dina Demner-Fushman, Marc D Kohli, Marc B Rosenman, Sonya E Shooshan, Laritza Rodriguez, Sameer Antani, George R Thoma, and Clement J McDonald. Preparing a collection of radiology
+examinations for distribution and retrieval. Journal of the American Medical Informatics Association,
+23(2):304–310, 2016.
+Alistair EW Johnson, Tom J Pollard, Seth J Berkowitz, Nathaniel R Greenbaum, Matthew P Lungren, Chih-ying Deng, Roger G Mark, and Steven Horng. Mimic-cxr, a de-identified publicly available database of chest radiographs with free-text reports. Scientific data, 6(1):317, 2019.
+Chantal Pellegrini, Ege Özsoy, Benjamin Busam, Nassir Navab, and Matthias Keicher. Radialog: A large vision-language model for radiology report generation and conversational assistance. arXiv
+preprint arXiv:2311.18681, 2023.
+Agustina Saenz, Emma Chen, Henrik Marklund, and Pranav Rajpurkar. The maida initiative: establishing a framework for global medical-imaging data sharing. The Lancet Digital Health, 6(1): e6–e8, 2024.
+Tim Tanida, Philip Müller, Georgios Kaissis, and Daniel Rueckert. Interactive and explainable region
+guided radiology report generation. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, pages 7433–7442, 2023.
+Xiaoman Zhang, Hong-Yu Zhou, Xiaoli Yang, Oishi Banerjee, Julián N Acosta, Josh Miller, Ouwen Huang, and Pranav Rajpurkar. Rexrank: A public leaderboard for ai-powered radiology report
+generation. arXiv preprint arXiv:2411.15122, 2024.
+Hong-Yu Zhou, Subathra Adithan, Julián Nicolás Acosta, Eric J Topol, and Pranav Rajpurkar. A generalist learner for multifaceted medical image interpretation. arXiv preprint arXiv:2405.07988, 2024.
+4

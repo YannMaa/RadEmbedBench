@@ -30,12 +30,12 @@ can this characterization be done without real patient data?
 |---|---|---|
 | Phase 0 | Scaffold (Hydra, uv, CI, smoke tests) | **Complete** |
 | Phase 1 | Literature review, benchmark selection, repo structure | **Complete** |
-| **Phase 2** | **Reproduction (CBMIR + MedFMC) + embedding geometry (Stream 1)** | **In progress** |
+| **Phase 2** | **Reproduction (CBMIR + MedFMC) + Embedding Representation Geometry** | **In progress** |
 | Phase 3 | Data-free characterization (Stream 2), perturbation stability (Stream 3) | Planned |
 
 **Important separation (Issue A from plan):**
 - *Phase 2 Reproduction* = CBMIR + MedFMC benchmarks → validation that the eval pipeline works.
-- *Stream 1* = intrinsic geometry metrics on real CXR embeddings → the novel contribution.
+- *Embedding Representation Geometry* (formerly "Stream 1") = intrinsic geometry metrics on real CXR embeddings → the novel contribution.
 These are distinct code paths with different preprocessing. Do not conflate them.
 
 ---
@@ -92,7 +92,7 @@ is reproduced here. Multi-label samples are filtered out to match their protocol
 | **Target result** | **BiomedCLIP micro P@1 = 0.594** |
 
 > **Preprocessing note:** Denner et al. do NOT center before retrieval.
-> The GEOMETRY pipeline (centering + ABTT) is used for Stream 1 metrics — a separate code path.
+> The GEOMETRY pipeline (centering + ABTT) is used for Embedding Representation Geometry metrics — a separate code path.
 > See `radembedbench.preprocessing.Pipeline.RETRIEVAL` vs. `Pipeline.GEOMETRY`.
 
 Output: `results/repro/cbmir/{model_id}/pAtK.json`
@@ -166,24 +166,26 @@ All metric implementations: `radembedbench/evals/intrinsic/metrics.py`
 ## Three-Stream Evaluation Pipeline
 
 ```
-Phase 2 (Reproduction)  : CBMIR + MedFMC reproductions → validates the eval pipeline
-Stream 1 (Core)         : Geometry metrics on real CXR data → novel contribution
-Stream 2 (Extension A)  : Data-free characterization using synthetic inputs
-Stream 3 (Extension B)  : Perturbation robustness — deprioritized
-Correlation analysis    : Spearman ρ across all streams → the generalization metric
+Phase 2 (Reproduction)              : CBMIR + MedFMC reproductions → validates the eval pipeline
+Embedding Representation Geometry   : Geometry metrics on real CXR data → novel contribution (formerly "Stream 1")
+Stream 2 (Extension A)              : Data-free characterization using synthetic inputs
+Stream 3 (Extension B)              : Perturbation robustness — deprioritized
+Correlation analysis                : Spearman ρ across all streams → the generalization metric
 ```
 
-### Stream 1 Protocol
+### Embedding Representation Geometry Protocol
+
+(formerly "Stream 1")
 
 ```
 Hydra entry: scripts/embed.py  model={id}  data={dataset}  split=train
 Output:      results/runs/{name}/embeddings_train.npz
-             results/stream1/{model_id}/metrics.json
+             results/embedding_representation_geometry/{model_id}/metrics.json
 
 Steps per model:
   1. Extract embeddings on full training split (HPC only — data not available locally)
   2. center(Z, remove_top_pcs=0)         → Z_c
-  3. compute all geometry metrics on Z_c  → results/stream1/{id}/metrics_D0.json
+  3. compute all geometry metrics on Z_c  → results/embedding_representation_geometry/{id}/metrics_D0.json
   4. center(Z, remove_top_pcs=1)         → Z_abtt1 (ABTT ablation)
   5. isoscore + isotropy_mu on Z_abtt1   → metrics_D1.json
   6. Repeat with D=3                     → metrics_D3.json
@@ -211,7 +213,7 @@ Frame p-values as exploratory given small N.
 
 | Bound | Data | Output | Interpretation |
 |---|---|---|---|
-| **Upper bound** | MIMIC-CXR train split | `results/stream1/{id}/metrics.json` | Best-case geometry; ceiling for generalization |
+| **Upper bound** | MIMIC-CXR train split | `results/embedding_representation_geometry/{id}/metrics.json` | Best-case geometry; ceiling for generalization |
 | **Domain-shift bound** | Internal CXR (unseen) | `results/ood/{id}/metrics.json` | Geometry preservation under covariate shift |
 | **Data-free bound** | Synthetic Gaussian + PCA-noise | `results/stream2/{id}/metrics.json` | Practical floor without real patient data |
 
@@ -258,8 +260,8 @@ sbatch scripts/slurm/medfmc_repro.sbatch
 # Switch to another model (no code changes required):
 sbatch --export=MODEL=rad_dino,ALL scripts/slurm/cbmir_repro.sbatch
 
-# Stream 1 geometry metrics (CPU job, after embedding extraction):
-sbatch scripts/slurm/intrinsic_stream1.sbatch
+# Embedding Representation Geometry metrics (CPU job, after embedding extraction):
+sbatch scripts/slurm/embedding_representation_geometry.sbatch
 ```
 
 Required environment variables on HPC:
@@ -273,7 +275,7 @@ Required environment variables on HPC:
 
 ## Open Questions
 
-1. **ABTT parameter D:** Which D (0, 1, 3) is optimal per model? Run ablation in Stream 1.
+1. **ABTT parameter D:** Which D (0, 1, 3) is optimal per model? Run ablation in Embedding Representation Geometry.
    The answer may differ between RAD-DINO (strong cone effect) and BiomedCLIP (CLIP-style).
 
 2. **NV-Reason-CXR-3B embedding extraction:** Can a fixed-size vector be extracted from

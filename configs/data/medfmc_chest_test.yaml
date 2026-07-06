@@ -1,0 +1,21 @@
+# MedFMC ChestDR dataset configuration — official TEST split (fixed few-shot queries).
+# Images: NIH ChestX-ray14 (https://nihcc.app.box.com/v/ChestXray-NIHCC)
+# Split .txt files: https://github.com/openmedlab/MedFMC/tree/main/data_backup/chest
+#   -> test_WithLabel.txt (labelled, held-out test set)
+#
+# HPC usage: override data_root and split_file via --config-override or environment.
+# Local usage: construction succeeds; iteration raises FileNotFoundError (lazy guard).
+#
+# Used together with configs/data/medfmc_chest.yaml (train/support split):
+# every few-shot repeat in run_medfmc.py samples its support set from the
+# train split and evaluates against THIS fixed test split — never the other
+# way around, and never from a shared pool (see
+# radembedbench.evals.extrinsic.meta_baseline_wang.run_shot_curve).
+
+_target_: radembedbench.data.medfmc_chest.MedFMCChestDataset
+
+name: medfmc_chest
+data_root: ${oc.env:MEDFMC_ROOT,null}                # Set MEDFMC_ROOT=/path/to/ChestXray-NIHCC on HPC
+split_file: ${oc.env:MEDFMC_SPLIT_TEST,null}          # Set MEDFMC_SPLIT_TEST=/path/to/test_WithLabel.txt on HPC
+split: test
+image_size: 384                                        # MedFMC protocol: 384×384

@@ -14,7 +14,7 @@ n_repeats: 10
 seed: 42
 
 # Output paths.
-output_dir: ${paths.results}/repro/medfmc/${model.name}
+output_dir: ${paths.results_dir}/repro/medfmc/${model.name}
 
 # Preprocessing: no global centering for few-shot classification.
 # Centering is not applied because we want the raw representation distances

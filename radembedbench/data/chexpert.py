@@ -7,6 +7,10 @@ Lazy-loading guard: the data root is NOT required at construction time —
 only at iteration time. This allows Hydra configs and SLURM scripts to be
 validated on the local machine without the data being present.
 
+Implements ``radembedbench.data.base.BaseDataset`` so it can be consumed by
+``scripts/embed.py`` through the exact same code path as every other
+dataset (including ``DummyImageDataset``) — no dataset-specific branching.
+
 Data sources:
     Images: CheXpert dataset (Stanford AIMI — requires data use agreement).
     Split CSVs: https://doi.org/10.5281/zenodo.11196400
@@ -23,14 +27,18 @@ Label columns (14 pathologies from CBMIR split):
 
 from __future__ import annotations
 
+import hashlib
+from collections.abc import Sequence
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 
+from radembedbench.data.base import BaseDataset, DatasetSample
+
 if TYPE_CHECKING:
-    from PIL import Image as PILImage
+    pass
 
 # Column names as used in Denner et al. CBMIR split CSVs.
 _LABEL_COLUMNS = [
@@ -57,7 +65,7 @@ class CheXpertSplit(Enum):
     TEST = "test"      # queries in CBMIR protocol
 
 
-class CheXpertCBMIR:
+class CheXpertCBMIR(BaseDataset):
     """CheXpert dataset for CBMIR retrieval benchmark.
 
     Filters to single-label samples (as in Denner et al. 2025) so each
@@ -74,17 +82,21 @@ class CheXpertCBMIR:
         transform: Optional callable applied to each PIL image after loading.
     """
 
+    name = "chexpert"
+
     def __init__(
         self,
         data_root: str | Path | None = None,
         csv_dir: str | Path | None = None,
-        split: CheXpertSplit = CheXpertSplit.TRAIN,
+        split: CheXpertSplit | str = CheXpertSplit.TRAIN,
         image_size: int = 224,
         transform=None,
     ) -> None:
         self._data_root = Path(data_root) if data_root else None
         self._csv_dir = Path(csv_dir) if csv_dir else None
-        self._split = split
+        # Hydra configs pass split as a plain string (e.g. "train"); accept both.
+        self._split_enum = CheXpertSplit(split) if isinstance(split, str) else split
+        self.split = self._split_enum.value  # BaseDataset contract: plain string attribute.
         self._image_size = image_size
         self._transform = transform
 
@@ -97,7 +109,7 @@ class CheXpertCBMIR:
         """Parse the CBMIR split CSV and apply single-label filter."""
         import pandas as pd
 
-        csv_name = f"chexpert_{self._split.value}.csv"
+        csv_name = f"chexpert_{self._split_enum.value}.csv"
         csv_path = self._csv_dir / csv_name
         if not csv_path.exists():
             raise FileNotFoundError(
@@ -119,8 +131,8 @@ class CheXpertCBMIR:
             return 0
         return len(self._df)
 
-    def __getitem__(self, index: int) -> tuple[PILImage.Image, int, str]:
-        """Return (image, label_index, patient_id).
+    def __getitem__(self, index: int) -> DatasetSample:
+        """Return a ``DatasetSample`` with the loaded image in ``extra['image']``.
 
         Raises FileNotFoundError at access time (not construction) if the
         data root is missing — this is the lazy-loading guard.
@@ -145,19 +157,41 @@ class CheXpertCBMIR:
         if self._transform is not None:
             image = self._transform(image)
 
-        # Derive single integer label from the single-label-filtered row.
         available_labels = [c for c in _LABEL_COLUMNS if c in self._df.columns]
         label_vec = row[available_labels].fillna(0).clip(0, 1).values.astype(np.float32)
-        label_index = int(np.argmax(label_vec))
 
         patient_id = str(row.get("patient_id", row.get("Path", str(index)).split("/")[0]))
-        return image, label_index, patient_id
+        sample_id = f"chexpert-{self.split}-{index:06d}"
 
-    def get_label_names(self) -> list[str]:
+        return DatasetSample(
+            sample_id=sample_id,
+            image_path=img_path,
+            labels=dict(
+                zip(available_labels, (float(v) for v in label_vec), strict=True)
+            ),
+            subgroup={"patient_id": patient_id},
+            extra={"image": np.asarray(image)},
+        )
+
+    @property
+    def label_names(self) -> Sequence[str]:
         """Return the list of label column names used in this dataset."""
         if self._df is None:
-            return _LABEL_COLUMNS
+            return list(_LABEL_COLUMNS)
         return [c for c in _LABEL_COLUMNS if c in self._df.columns]
+
+    def get_label_names(self) -> list[str]:
+        """Deprecated alias for :attr:`label_names` — kept for backward compatibility."""
+        return list(self.label_names)
+
+    def manifest_hash(self) -> str:
+        """Stable hash of (name, split, csv row count, label columns) for DVC tracking."""
+        h = hashlib.sha256()
+        h.update(self.name.encode())
+        h.update(self.split.encode())
+        h.update(str(len(self)).encode())
+        h.update(",".join(self.label_names).encode())
+        return h.hexdigest()[:16]
 
     def _check_data_root(self) -> None:
         """Raise a clear error if the data root does not exist at iteration time.

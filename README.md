@@ -23,12 +23,15 @@ A focused overview of selected benchmarks, models, and datasets is in
 
 ```
 radembedbench/           # installable package
-  data/                  # dataset loaders (CheXpert, MedFMC ChestDR, MIMIC-CXR, ...)
+  data/                  # dataset loaders (CheXpert, MedFMC ChestDR, MIMIC-CXR, ...) — implement BaseDataset
   models/                # model wrappers (BiomedCLIP full; RAD-DINO, MedImageInsight stubs)
-  benchmarks/            # CBMIR (FAISS index, P@k, kNN, linear probe) + MedFMC (few-shot)
+  benchmarks/            # THIN orchestrators only: cbmir/run.py, medfmc/run.py — call into evals/*
   preprocessing/         # center, l2_normalize, ABTT, Pipeline enum
-  evals/intrinsic/       # RankMe, IsoScore, isotropy_mu, hubness, linear_sep, class_sep
-  embeddings/            # embedding extraction base classes
+  evals/
+    intrinsic/           # embedding_representation_geometry metrics — one file per metric (rankme_garrido.py, ...)
+    extrinsic/           # downstream probe / few-shot KPIs — linear_probe_denner.py, meta_baseline_wang.py, ...
+    retrieval/           # CBMIR retrieval mechanics — faiss_cosine_index.py, precision_at_k_denner.py, ...
+  embeddings/            # embedding extraction base classes (EmbeddingArtifact)
   utils/                 # tracking, seeds, hardware fingerprint
 configs/                 # Hydra config groups (data/, model/, eval/, experiment/, ...)
 scripts/                 # CLI entry points: embed, run_cbmir, run_medfmc, run_intrinsic
@@ -53,30 +56,36 @@ make test                # unit tests then integration tests (sequential)
 
 ## HPC quickstart (Phase 2 — SLURM + Apptainer)
 
+Full env var reference + exact `sbatch` commands: [`docs/HPC_RUNBOOK.md`](docs/HPC_RUNBOOK.md).
+
 ```bash
 # Build Apptainer image once on the build node
 make apptainer-build     # produces radembedbench.sif
 
-# Set data paths
+# Set data paths (see docs/HPC_RUNBOOK.md for the full list)
 export CHEXPERT_ROOT=/path/to/CheXpert
+export CBMIR_CSV_DIR=/path/to/cbmir_split_csvs
 export MEDFMC_ROOT=/path/to/MedFMC/chest
+export MEDFMC_SPLIT_TRAIN=/path/to/train_20.txt
+export MEDFMC_SPLIT_TEST=/path/to/test_WithLabel.txt
 
 # Run BiomedCLIP pilot — CBMIR benchmark
 sbatch scripts/slurm/cbmir_repro.sbatch       # MODEL=biomedclip (default)
 
-# Run BiomedCLIP pilot — MedFMC few-shot benchmark
+# Run BiomedCLIP pilot — MedFMC few-shot benchmark (embeds train + test splits, then evaluates)
 sbatch scripts/slurm/medfmc_repro.sbatch
 
-# Run intrinsic geometry metrics (Stream 1)
-sbatch scripts/slurm/intrinsic_stream1.sbatch
+# Run embedding representation geometry metrics (optional, formerly "Stream 1")
+sbatch scripts/slurm/embedding_representation_geometry.sbatch
 
 # Compare results against published baselines
 jupyter notebook notebooks/results_overview.ipynb
 ```
 
 Swap `MODEL=rad_dino` or `MODEL=medimageinsight` to run other models once
-their wrappers are complete. See [`scripts/slurm/README.md`](scripts/slurm/README.md)
-for partition / GPU / time tuning.
+their wrappers are complete — no code changes needed, just
+`sbatch --export=MODEL=<your_model>,ALL scripts/slurm/<benchmark>.sbatch`.
+See [`scripts/slurm/README.md`](scripts/slurm/README.md) for partition / GPU / time tuning.
 
 ## Configuration
 
@@ -100,7 +109,7 @@ scripts/*.py  →  loads Hydra config  →  radembedbench/ logic
   ↓
 results/runs/<name>/  (resolved config + embeddings .npz)
   ↓
-scripts/run_{cbmir,medfmc,intrinsic}.py  →  results/repro/ + results/stream1/
+scripts/run_{cbmir,medfmc,intrinsic}.py  →  results/repro/ + results/embedding_representation_geometry/
   ↓
 notebooks/results_overview.ipynb  →  comparison tables + plots
 ```

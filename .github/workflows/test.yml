@@ -26,7 +26,8 @@ jobs:
         run: uv python install 3.11
 
       - name: Install deps (CPU + dev)
-        run: uv sync --frozen --extra cpu --extra dev
+        # `retrieval` (faiss-cpu) is required by the CBMIR unit + integration tests.
+        run: uv sync --frozen --extra cpu --extra dev --extra retrieval
 
       - name: Print tool versions
         run: |
@@ -40,8 +41,11 @@ jobs:
         run: |
           uv run python -c "from radembedbench import data, models, embeddings, evals, reporting, stats, utils; print('package OK')"
 
-      - name: Pytest
+      - name: Pytest (unit)
         run: uv run pytest -q
+
+      - name: Pytest (integration — config, smoke, CBMIR/MedFMC pipeline)
+        run: uv run pytest -q tests/test_configs.py tests/test_smoke.py tests/test_cbmir_pipeline.py tests/test_medfmc_pipeline.py
 
       - name: Smoke run (dummy model + dummy data)
         run: uv run python scripts/embed.py +experiment=smoke

@@ -1,0 +1,27 @@
+# Embedding Representation Geometry metrics configuration (formerly "Stream 1").
+# Applied to pre-extracted embeddings after GEOMETRY preprocessing.
+# Reference: RESEARCH_BRIEF.md §Metric Registry.
+
+track: embedding_representation_geometry
+
+metrics:
+  - rankme
+  - isoscore
+  - isotropy_mu
+  - hubness_stats
+  - linear_separability
+  - class_separation
+  - healthy_path_separation
+
+# GEOMETRY pipeline: center → optional ABTT (no L2 normalize).
+preprocessing: geometry
+remove_top_pcs: 0    # Set to 1 or 3 for ABTT ablation runs.
+
+# Hubness k parameter.
+hubness_k: 10
+
+# Number of CV folds for linear separability probe.
+linear_sep_n_folds: 5
+
+# Output paths.
+output_dir: ${paths.results_dir}/embedding_representation_geometry/${model.name}

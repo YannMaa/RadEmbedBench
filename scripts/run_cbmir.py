@@ -1,13 +1,11 @@
-"""End-to-end CBMIR benchmark runner.
+"""End-to-end CBMIR benchmark runner — I/O + Hydra glue only.
 
 Pipeline (Denner et al. 2025 protocol):
     1. Load pre-extracted .npz embeddings (gallery + query splits).
     2. Apply L2 normalization (RETRIEVAL pipeline — no centering).
-    3. Build FAISS IndexFlatIP over gallery embeddings.
-    4. Evaluate P@k (micro + macro) for k in [1, 3, 5, 10].
-    5. Run kNN classification and linear probe evaluation.
-    6. Run index-size ablation.
-    7. Write results to results/repro/cbmir/{model_id}/.
+    3. Delegate all metric computation to
+       ``radembedbench.benchmarks.cbmir.run.run_cbmir_pipeline``.
+    4. Write results to results/repro/cbmir/{model_id}/.
 
 Usage (local, with dummy embeddings):
     uv run python scripts/run_cbmir.py \
@@ -29,16 +27,20 @@ import hydra
 import numpy as np
 from omegaconf import DictConfig
 
-from radembedbench.benchmarks.cbmir.evaluate import (
-    index_size_ablation,
-    knn_classify,
-    linear_probe_eval,
-    precision_at_k,
-)
-from radembedbench.benchmarks.cbmir.index import CosineIndex
+from radembedbench.benchmarks.cbmir.run import run_cbmir_pipeline
 from radembedbench.preprocessing import Pipeline, preprocess
 
 log = logging.getLogger(__name__)
+
+
+def _labels_to_int(labels: np.ndarray) -> np.ndarray:
+    """Project the canonical (N, n_label_names) label matrix to a single-label
+    integer class array via argmax — CBMIR/CheXpert samples are single-label
+    by construction (see ``CheXpertCBMIR``'s single-label filter)."""
+    labels = np.asarray(labels)
+    if labels.ndim == 2:
+        return labels.argmax(axis=1).astype(np.int64)
+    return labels.astype(np.int64)
 
 
 def main() -> None:
@@ -65,86 +67,55 @@ def _run(cfg: DictConfig) -> None:
         raise FileNotFoundError("Embedding .npz files required — run embed.py first.")
 
     log.info("Loading gallery embeddings from %s", gallery_npz)
-    gallery_data = np.load(gallery_npz)
+    gallery_data = np.load(gallery_npz, allow_pickle=True)
     gallery_emb = gallery_data["embeddings"].astype(np.float32)
-    gallery_labels = gallery_data["labels"].astype(np.int64)
+    gallery_labels = _labels_to_int(gallery_data["labels"])
 
     log.info("Loading query embeddings from %s", query_npz)
-    query_data = np.load(query_npz)
+    query_data = np.load(query_npz, allow_pickle=True)
     query_emb = query_data["embeddings"].astype(np.float32)
-    query_labels = query_data["labels"].astype(np.int64)
+    query_labels = _labels_to_int(query_data["labels"])
 
     # Apply RETRIEVAL preprocessing: L2 normalize only (Denner et al. protocol).
     log.info("Applying RETRIEVAL preprocessing (L2 normalize)")
     gallery_emb = preprocess(gallery_emb, Pipeline.RETRIEVAL)
     query_emb = preprocess(query_emb, Pipeline.RETRIEVAL)
 
-    log.info("Gallery: %d samples | Query: %d samples | Dim: %d",
-             len(gallery_emb), len(query_emb), gallery_emb.shape[1])
-
-    results: dict = {"model": cfg.model.name}
-
-    # --- P@k evaluation ---
-    k_max = max(cfg.eval.get("k_values", [1, 3, 5, 10]))
-    log.info("Building FAISS index and retrieving top-%d", k_max)
-    index = CosineIndex.from_embeddings(gallery_emb)
-    _, top_indices = index.query(query_emb, k=k_max)
-    retrieved_labels = gallery_labels[top_indices]
-
-    results["precision_at_k"] = {}
-    for k in cfg.eval.get("k_values", [1, 3, 5, 10]):
-        p_at_k = precision_at_k(retrieved_labels, query_labels, k=k)
-        results["precision_at_k"][f"p_at_{k}"] = p_at_k
-        log.info("P@%d — micro=%.4f, macro=%.4f", k, p_at_k["micro"], p_at_k["macro"])
-
-    # --- kNN classification ---
-    log.info("Running kNN classification (k=%d)", cfg.eval.get("knn_k", 5))
-    knn_result = knn_classify(
-        gallery_emb, gallery_labels, query_emb, query_labels,
-        k=cfg.eval.get("knn_k", 5)
+    results = run_cbmir_pipeline(
+        gallery_emb,
+        gallery_labels,
+        query_emb,
+        query_labels,
+        k_values=list(cfg.eval.get("k_values", [1, 3, 5, 10])),
+        knn_k=int(cfg.eval.get("knn_k", 5)),
+        ablation_sizes=list(cfg.eval.get("ablation_sizes", [5, 20, 100, 500])),
     )
-    results["knn"] = knn_result
-    log.info("kNN — F1=%.4f, AURPC=%.4f", knn_result["f1_macro"], knn_result["aurpc"])
-
-    # --- Linear probe ---
-    log.info("Running linear probe evaluation")
-    probe_result = linear_probe_eval(gallery_emb, gallery_labels, query_emb, query_labels)
-    results["linear_probe"] = probe_result
-    log.info("Linear probe — F1=%.4f, AURPC=%.4f",
-             probe_result["f1_macro"], probe_result["aurpc"])
-
-    # --- Index-size ablation ---
-    ablation_sizes = cfg.eval.get("ablation_sizes", [5, 20, 100, 500])
-    log.info("Running index-size ablation (sizes=%s)", ablation_sizes)
-    ablation = index_size_ablation(
-        gallery_emb, gallery_labels, query_emb, query_labels, sizes=ablation_sizes
-    )
-    results["ablation"] = {str(k): v for k, v in ablation.items()}
+    results["model"] = cfg.model.name
 
     # --- Write outputs ---
     output_dir = Path(cfg.eval.get("output_dir", f"results/repro/cbmir/{cfg.model.name}"))
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Write P@k results.
     p_at_k_path = output_dir / "pAtK.json"
     with open(p_at_k_path, "w") as f:
         json.dump(results["precision_at_k"], f, indent=2)
     log.info("Wrote P@k results to %s", p_at_k_path)
 
-    # Write kNN results.
     knn_path = output_dir / "knn_aurpc.json"
     with open(knn_path, "w") as f:
         json.dump(results["knn"], f, indent=2)
 
-    # Write linear probe results.
     probe_path = output_dir / "linear_probe.json"
     with open(probe_path, "w") as f:
         json.dump(results["linear_probe"], f, indent=2)
 
-    # Write ablation results.
     ablation_path = output_dir / "ablation.json"
     with open(ablation_path, "w") as f:
         json.dump(results["ablation"], f, indent=2)
+
+    summary_path = output_dir / "summary.json"
+    with open(summary_path, "w") as f:
+        json.dump(results, f, indent=2)
 
     log.info("CBMIR evaluation complete. Results written to %s", output_dir)
 

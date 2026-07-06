@@ -78,8 +78,8 @@ flowchart LR
 - [x] **Dataset loaders**: `CheXpertCBMIR` + `MedFMCChestDataset` with lazy-loading guards
 - [x] **Model wrappers**: `BiomedCLIPEmbedder` (fully implemented); `RadDINOEmbedder` + `MedImageInsightEmbedder` (stubs for HPC)
 - [x] **End-to-end scripts**: `scripts/run_cbmir.py`, `scripts/run_medfmc.py`, `scripts/run_intrinsic.py` (registered as `uv run` entry points)
-- [x] **SLURM scripts** parameterised by `MODEL=`: `cbmir_repro.sbatch`, `medfmc_repro.sbatch`, `intrinsic_stream1.sbatch`
-- [x] **Hydra configs**: data/chexpert, data/medfmc_chest, eval/cbmir, eval/medfmc, eval/intrinsic_full, experiment/cbmir_repro, experiment/medfmc_repro
+- [x] **SLURM scripts** parameterised by `MODEL=`: `cbmir_repro.sbatch`, `medfmc_repro.sbatch`, `embedding_representation_geometry.sbatch`
+- [x] **Hydra configs**: data/chexpert, data/medfmc_chest, data/medfmc_chest_test, eval/cbmir, eval/medfmc, eval/embedding_representation_geometry, experiment/cbmir_repro, experiment/medfmc_repro
 - [x] **Tests**: 68 unit tests (TDD-first) + 9 integration tests — all passing; linter clean
 - [x] `notebooks/results_overview.ipynb` — comparison notebook vs published baselines
 - [x] `docs/RESEARCH_BRIEF.md` — canonical research protocol with GitHub refs and phase tracking
@@ -92,7 +92,7 @@ flowchart LR
 - [ ] Complete MedImageInsight wrapper (`radembedbench/models/medimageinsight.py`) on HPC
 - [ ] Run BiomedCLIP pilot — CBMIR: verify micro P@1 ≈ 0.594
 - [ ] Run BiomedCLIP pilot — MedFMC: verify mAP (1/5/10-shot) ≈ 13.14 / 17.05 / 19.01 %
-- [ ] Run BiomedCLIP pilot — Stream 1 intrinsic geometry
+- [ ] Run BiomedCLIP pilot — Embedding Representation Geometry
 - [ ] Run RAD-DINO + MedImageInsight — all three eval streams
 - [ ] Compile reproduction-vs-published table (Δ%, 95 % CIs, discrepancy memo)
 - [ ] Implement Stream 2 — data-free / synthetic inputs

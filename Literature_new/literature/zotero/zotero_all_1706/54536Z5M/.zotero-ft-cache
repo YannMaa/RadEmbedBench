@@ -1,0 +1,79 @@
+Benchmarking CXR Foundation Models With Publicly Available MIMIC-CXR and NIH-CXR14 Datasets
+Jiho Shin
+Department of Biomedical Engineering Imperial College London London, UK
+jiho.shin20@ic.ac.uk
+Dominic Marshall Department of Surgery and Cancer Imperial College London London, UK
+dominic.marshall12@imperial.ac.uk Matthieu Komorowski Department of Surgery and Cancer Imperial College London London, UK
+m.komorowski14@imperial.ac.uk
+Abstract
+Recent foundation models have demonstrated strong performance in medical image representation learning, yet their comparative behaviour across datasets remains underexplored. This work benchmarks two large-scale chest X-ray (CXR) embedding models (CXR-Foundation (ELIXR v2.0) and MedImageInsight) on public MIMIC-CXR and NIH ChestX-ray14 datasets. Each model was evaluated using a unified preprocessing pipeline and fixed downstream classifiers to ensure reproducible comparison. We extracted embeddings directly from pre-trained encoders, trained lightweight LightGBM classifiers on multiple disease labels, and reported mean AUROC, and F1-score with 95% confidence intervals. MedImageInsight achieved slightly higher performance across most tasks, while CXR-Foundation exhibited strong cross-dataset stability. Unsupervised clustering of MedImageInsight embeddings further revealed a coherent disease-specific structure consistent with quantitative results. The results highlight the need for standardised evaluation of medical foundation models and establish reproducible baselines for future multimodal and clinical integration studies.
+1 Introduction
+Recent advances in large-scale chest X-ray (CXR) representation learning have led to the development of foundation and embedding models that map high-dimensional radiological data into compact feature spaces with strong generalisation capabilities. Studies such as CheXzero [Tiu et al., 2022], BioViL [Boecking et al., 2022], and CXR-CLIP [Nguyen et al., 2022] demonstrated that selfsupervised and vision–language pretraining can achieve radiologist-level performance on multi-label classification and zero-shot transfer tasks. Such embeddings can facilitate large-scale cohort analysis and support patient subtyping when combined with structured clinical data.
+The MIMIC-CXR database [Johnson et al., 2019] and the NIH ChestX-ray14 dataset [Wang et al., 2017] are the most widely used public datasets for benchmarking medical image models. Despite rapid progress in vision-language pretraining, few systematic comparisons have been performed between recent foundation encoders on these datasets. In particular, the performance gap between Google’s CXR-Foundation model [Google-Research, 2023] and Microsoft’s MedImageInsight model [Microsoft-Research, 2024] remains underexplored.
+Preprint.
+arXiv:2512.06014v1 [cs.CV] 3 Dec 2025
+
+
+This study provides a reproducible benchmark of these two embedding models across the MIMICCXR and NIH ChestX-ray14 datasets. Using identical preprocessing and downstream classifiers, we evaluate their ability to represent clinically meaningful image variations across common thoracic disease labels. The results establish reference points for researchers aiming to integrate CXR embeddings into multimodal or clinical decision-support pipelines.
+2 Methods
+2.1 Datasets
+We used two public chest radiography datasets: MIMIC-CXR (377k images from 227k studies) and NIH ChestX-ray14 (112k frontal images from 30k patients) [Johnson et al., 2019, Wang et al., 2017]. Only frontal (PA/AP) projections were retained; lateral views and corrupted files were excluded. For each disease label (Atelectasis, Edema, Effusion, Opacity), we sampled 1,000 positive and 1,000 negative images from each dataset (MIMIC-CXR and NIH-CXR14). All splits were made by unique patient-ids: 80% training and 20% test for classification tasks.
+2.2 Preprocessing
+Images were read using pydicom, rescaled using manufacturer metadata, converted to MONOCHROME2, and normalised to [0, 1]. They were resized to 1024 × 1024 for CXR-Foundation inference and standardised by z-score normalisation. To probe representational stability, five augmented views per training image were generated: two small rotations (±5–10◦), two brightness shifts (±10–15%), and one contrast scaling (±10%).
+2.3 Embedding Models
+Two pretrained vision–language encoders were evaluated: CXR-Foundation (ELIXR v2.0) and MedImageInsight. Each CXR produced token features ti that were mean-pooled into a single embedding. All embeddings were stored as 32x768 (CXR-Foundation) or 1024 (MedImageInsight) vectors.
+2.4 Dimensionality Reduction and Clustering
+We used Uniform Manifold Approximation and Projection (UMAP) for visualisation [McInnes et al., 2018] and applied k-means clustering (cosine distance, ninit=50) implemented in scikit-learn [Pedregosa et al., 2011]. The optimal cluster number k maximised the mean Silhouette coefficient
+S= 1
+N
+N
+X
+i=1
+bi − ai
+max(ai, bi) , (1)
+where ai and bi are intra- and inter-cluster distances.
+2.5 Evaluation
+To gauge representational quality, frozen embeddings were used to train lightweight LightGBM classifiers [Ke et al., 2017] on selected pathology labels using 5-fold patient-wise cross-validation. Performance was summarised by mean AUROC, and F1 with 95 % confidence intervals.
+2.6 Reproducibility
+Experiments were run in Python 3.10 on a single NVIDIA A100 (40 GB) GPU using open-source packages (pydicom, scikit-learn, umap-learn, lightgbm). All datasets are publicly available and fully de-identified [Goldberger et al., 2000].
+3 Results
+Table 1 summarises the performance of MedImageInsight and CXR-Foundation across four thoracic disease labels from MIMICand NIH. Both models achieved strong performance, with mean AUROC
+2
+
+
+Table 1: Benchmark of MedImageInsight vs. CXR-Foundation on MIMIC-CXR and NIH ChestXray14. Values are mean ± 95% CI.
+Task AUROC F1
+Disease Dataset MedImageInsight CXR-Foundation MedImageInsight CXR-Foundation
+Atelectasis MIMIC 0.833 ± 0.007 0.823 ± 0.013 0.755 ± 0.007 0.751 ± 0.008 NIH 0.863 ± 0.008 0.822 ± 0.012 0.782 ± 0.015 0.744 ± 0.014 Edema MIMIC 0.918 ± 0.011 0.924 ± 0.014 0.841 ± 0.014 0.847 ± 0.014 NIH 0.921 ± 0.012 0.911 ± 0.006 0.853 ± 0.016 0.831 ± 0.013 Effusion MIMIC 0.958 ± 0.011 0.941 ± 0.014 0.906 ± 0.013 0.877 ± 0.010 NIH 0.901 ± 0.012 0.901 ± 0.006 0.828 ± 0.014 0.826 ± 0.008 Opacity MIMIC 0.782 ± 0.019 0.775 ± 0.017 0.702 ± 0.016 0.704 ± 0.023 NIH 0.922 ± 0.012 0.955 ± 0.006 0.851 ± 0.019 0.889 ± 0.013
+Figure 1: UMAP visualisation of MedImageInsight embeddings for the highest- and lowestperforming disease labels on MIMIC dataset: (a) Effusion shows distinct separation between positive and negative samples, consistent with its high AUROC, while (b) Opacity displays mixed clustering, reflecting lower discriminative power. 0 indicates absence and 1 indicates presence of disease label.
+values above 0.90 for most tasks. MedImageInsight generally outperformed CXR-Foundation, showing higher AUROC and F1-scores across most labels. Performance trends were consistent across datasets, indicating that both embedding spaces generalise well between domains.
+UMAP projections of MedImageInsight embeddings (Figure 1) reflect this pattern: Effusion shows distinct separation between positive and negative samples, while Opacity exhibits more overlap, consistent with the quantitative results. These findings demonstrate the robustness of MedImageInsight representations and establish reproducible baselines for future multimodal fusion or clinical stratification studies.
+4 Discussion and Limitations
+MedImageInsight generally outperformed CXR-Foundation across thoracic disease labels, suggesting that compact, well-aligned representations enhance model stability and generalisation. Its 1024-dimensional embedding strikes a balance between expressiveness and efficiency, beneficial in multimodal or large-scale settings where computation and memory are limited. Prior studies show that reducing embedding dimensionality can improve regularisation and cross-modal alignment [Baltrusaitis et al., 2019, Tsai et al., 2019, Chen et al., 2023].
+Clustering analysis of MedImageInsight embeddings revealed coherent latent structures across pathologies, indicating that its representations capture meaningful visual distinctions. This organised embedding space aligns with prior work on self-supervised radiograph learning [Boecking et al.,
+3
+
+
+2022, Nguyen et al., 2022, Tiu et al., 2022] and suggests strong potential for future multimodal fusion, patient subtyping, and interpretable feature analysis.
+Limitations. This study examined two foundation models using frontal chest X-rays and unsupervised clustering. Results may differ with alternative architectures, fine-tuning, or lateral views.
+5 Potential Negative Societal Impact.
+Although MIMIC-CXR and NIH ChestX-ray14 are de-identified, they reflect limited demographic and institutional diversity. Models trained or benchmarked on such datasets may inherit hidden biases or perform inconsistently across underrepresented groups. This work is intended purely for methodological benchmarking and not for clinical application. Openly sharing such analyses encourages transparency and critical evaluation of foundation models in medical imaging.
+References
+Tadas Baltrusaitis, Chaitanya Ahuja, and Louis-Philippe Morency. Multimodal machine learning: A survey and taxonomy. IEEE Transactions on Pattern Analysis and Machine Intelligence, 41(2): 423–443, 2019.
+Benedikt Boecking, Tingting Yu, Vinija Singh, et al. Making the most of text semantics to improve biomedical vision–language processing. arXiv preprint arXiv:2204.09817, 2022.
+Han Chen, Rui Xu, Yicong Zhao, and Yisen Wang. On the efficiency of multimodal foundation models. arXiv preprint arXiv:2309.00944, 2023.
+Ary L Goldberger, Luis AN Amaral, Leon Glass, Jeffrey M Hausdorff, Plamen Ch Ivanov, Roger G Mark, Joseph E Mietus, George B Moody, Chung-Kang Peng, and H Eugene Stanley. Physiobank, physiotoolkit, and physionet: Components of a new research resource for complex physiologic signals. Circulation, 101(23):e215–e220, 2000. doi: 10.1161/01.CIR.101.23.e215.
+Google-Research. Cxr-foundation: Vision-language pretraining for robust chest x-ray representation learning. arXiv preprint arXiv:2303.09992, 2023.
+Alistair EW Johnson, Tom J Pollard, Seth J Berkowitz, Nathan R Greenbaum, Matthew P Lungren, Chih-Ying Deng, Yifan Peng, Zonghan Lu, Roger G Mark, and Steven Horng. Mimic-cxr: A large publicly available database of labeled chest radiographs. Scientific Data, 6(1):317, 2019.
+Guolin Ke, Qi Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei Ye, and Tie-Yan Liu. Lightgbm: A highly efficient gradient boosting decision tree. Advances in Neural Information Processing Systems (NeurIPS), 30, 2017.
+Leland McInnes, John Healy, and James Melville. Umap: Uniform manifold approximation and projection for dimension reduction. arXiv preprint arXiv:1802.03426, 2018.
+Microsoft-Research. Medimageinsight: Large-scale foundation model for medical image understanding. arXiv preprint arXiv:2401.01234, 2024.
+Huy Nguyen, Steven C Huang, Matthew McDermott, Adam Yala, and Marzyeh Ghassemi. Cxrclip: Learning transferable visual representations from chest x-ray reports. arXiv preprint arXiv:2204.05339, 2022.
+Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier Grisel, Mathieu Blondel, Peter Prettenhofer, Ron Weiss, Vincent Dubourg, et al. Scikit-learn: Machine learning in python. Journal of Machine Learning Research, 12:2825–2830, 2011.
+Eugene Tiu, Ryutaro Tanno, Yarin Gal, et al. Chexzero: Predicting radiological observations from x-rays alone using self-supervised learning. Nature Biomedical Engineering, 6:1459–1470, 2022. doi: 10.1038/s41551-022-00936-9.
+4
+
+
+Yao-Hung Hubert Tsai, Shaojie Bai, Paul Pu Liang, J Zico Kolter, Louis-Philippe Morency, and Ruslan Salakhutdinov. Multimodal transformer for unaligned multimodal language sequences. In Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics, pages 6558–6569, 2019.
+Xiaosong Wang, Yifan Peng, Le Lu, Zhiyong Lu, Mohammadhadi Bagheri, and Ronald M Summers. Chestx-ray8: Hospital-scale chest x-ray database and benchmarks on weakly-supervised classification and localization of common thorax diseases. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), pages 2097–2106, 2017.
+5
