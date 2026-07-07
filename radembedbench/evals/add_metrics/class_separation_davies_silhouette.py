@@ -12,7 +12,7 @@ import numpy as np
 from sklearn.metrics import davies_bouldin_score, silhouette_score
 from sklearn.preprocessing import LabelEncoder
 
-from radembedbench.evals.intrinsic.base import MetricResult
+from radembedbench.evals.add_metrics.base import MetricResult
 
 
 def class_separation(

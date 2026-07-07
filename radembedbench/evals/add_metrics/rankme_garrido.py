@@ -12,7 +12,7 @@ import warnings
 
 import numpy as np
 
-from radembedbench.evals.intrinsic.base import MetricResult
+from radembedbench.evals.add_metrics.base import MetricResult
 
 # Minimum sample count required for reliable RankMe estimation (Garrido et al. 2023).
 _RANKME_MIN_N = 25_600

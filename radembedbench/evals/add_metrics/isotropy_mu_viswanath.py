@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from radembedbench.evals.intrinsic.base import MetricResult
+from radembedbench.evals.add_metrics.base import MetricResult
 
 
 def isotropy_mu(Z: np.ndarray, *, n_directions: int = 512, seed: int = 0) -> MetricResult:

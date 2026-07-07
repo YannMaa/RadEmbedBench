@@ -3,7 +3,7 @@
 A single logistic regression classifier is trained on the gallery (train)
 embeddings and evaluated once on the query (test) embeddings — no
 cross-validation. Distinct from the CV-based
-``radembedbench.evals.intrinsic.linear_separability_tian`` diagnostic
+``radembedbench.evals.add_metrics.linear_separability_tian`` diagnostic
 (same underlying model family, different protocol and purpose).
 
 Reference: https://github.com/MIC-DKFZ/foundation-models-for-cbmir

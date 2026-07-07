@@ -14,8 +14,9 @@ Reporting and Detection Tasks*.
 | **Phase 2** | **Reproduction & Validation** | **In progress** |
 | Phase 3 | Novel Contribution | Planned |
 
-The implementation plan lives in [`PLAN.md`](PLAN.md). The full research
-protocol and metric definitions are in [`docs/RESEARCH_BRIEF.md`](docs/RESEARCH_BRIEF.md).
+The canonical source of truth for the implementation plan, research
+protocol, metric definitions, and phase status is
+[`docs/PROJECT_MASTER_REFERENCE.md`](docs/PROJECT_MASTER_REFERENCE.md).
 A focused overview of selected benchmarks, models, and datasets is in
 [`docs/README.md`](docs/README.md).
 
@@ -28,9 +29,10 @@ radembedbench/           # installable package
   benchmarks/            # THIN orchestrators only: cbmir/run.py, medfmc/run.py — call into evals/*
   preprocessing/         # center, l2_normalize, ABTT, Pipeline enum
   evals/
-    intrinsic/           # embedding_representation_geometry metrics — one file per metric (rankme_garrido.py, ...)
-    extrinsic/           # downstream probe / few-shot KPIs — linear_probe_denner.py, meta_baseline_wang.py, ...
-    retrieval/           # CBMIR retrieval mechanics — faiss_cosine_index.py, precision_at_k_denner.py, ...
+    intrinsic/           # official MedFMC linear-separability metric (linear_separability_wang.py)
+    add_metrics/         # exploratory geometry diagnostics (rankme, isoscore, hubness, …)
+    extrinsic/           # official downstream probe / few-shot KPIs — linear_probe_denner.py, meta_baseline_wang.py, …
+    retrieval/           # official CBMIR retrieval mechanics — faiss_cosine_index.py, precision_at_k_denner.py, …
   embeddings/            # embedding extraction base classes (EmbeddingArtifact)
   utils/                 # tracking, seeds, hardware fingerprint
 configs/                 # Hydra config groups (data/, model/, eval/, experiment/, ...)

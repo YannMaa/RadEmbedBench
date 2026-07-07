@@ -103,9 +103,10 @@
 ### 5.1 Code-verified implementation status
 
 - **Preprocessing** (`radembedbench/preprocessing/transforms.py`): **Fully implemented.** `center()`, `l2_normalize()`, `_remove_top_pcs()` (ABTT), and the `Pipeline` enum (`GEOMETRY` vs. `RETRIEVAL`) all exist with docstrings referencing the correct papers.
-- **Intrinsic geometry metrics** (`radembedbench/evals/intrinsic/`): **Fully implemented as separate source files**, one per metric — `rankme_garrido.py`, `isoscore_rudman.py`, `isotropy_mu_viswanath.py`, `hubness_radovanovic.py`, `linear_separability_tian.py`, `class_separation_davies_silhouette.py`, `healthy_path_separation_thesis.py`, plus a shared `base.py`. **Correction to meeting notes:** the notes describe this as "only compiled `.pyc` exists on disk, needs decompiling" — that is stale; real, readable source exists and is unit-tested.
+- **Official MedFMC intrinsic metric** (`radembedbench/evals/intrinsic/`): **Implemented.** `linear_separability_wang.py` — frozen backbone + linear FC probe (Wang et al. 2023 Transfer Learning Baseline, Table 4): `run_linear_probe_shot_curve()` (1/5/10-shot × repeats) and `run_linear_probe_full_pool()` (full 20% few-shot pool). Multilabel: mAP + AUC; multiclass: Accuracy + AUC.
+- **Exploratory geometry diagnostics** (`radembedbench/evals/add_metrics/`): **Fully implemented** — `rankme_garrido.py`, `isoscore_rudman.py`, `isotropy_mu_viswanath.py`, `hubness_radovanovic.py`, `linear_separability_tian.py`, `class_separation_davies_silhouette.py`, `healthy_path_separation_thesis.py`, plus shared `base.py`. These are **not** official MedFMC/CBMIR benchmark formulas; they support the optional Embedding Representation Geometry track.
 - **CBMIR benchmark** (`radembedbench/benchmarks/cbmir/run.py`): **Fully implemented.** Thin orchestrator calling `faiss_cosine_index.py`, `precision_at_k_denner.py`, `knn_probe_denner.py`, `linear_probe_denner.py`, `index_size_ablation_denner.py`.
-- **MedFMC benchmark** (`radembedbench/benchmarks/medfmc/run.py`): **Fully implemented.** Thin orchestrator calling `meta_baseline_wang.py` (shot sampling, centroids, prediction), `mean_average_precision_wang.py`, `per_class_auc_wang.py`.
+- **MedFMC benchmark** (`radembedbench/benchmarks/medfmc/run.py`): **Fully implemented.** Thin orchestrator calling `meta_baseline_wang.py` (shot sampling, centroids, prediction; now also reports `n_support_images_mean` and `compute_seconds_mean`/`_std` per shot count), `mean_average_precision_wang.py`, `per_class_auc_wang.py`.
 - **Model wrappers** (`radembedbench/models/`):
   - `biomedclip.py` — **Fully implemented and HPC-ready.** Loads via `open_clip`, supports image and text encoding, device auto-resolution (CUDA → MPS → CPU).
   - `rad_dino.py` — **Stub.** `EmbedderInfo` metadata is complete and correct (ViT-L/14, 518×518, CLS token, 768-dim); `encode_images()` raises `NotImplementedError` pending HF gated access + HPC.
@@ -195,11 +196,13 @@ Two external benchmarks are reproduced. **MIEB (Xiao et al. 2025) is explicitly 
   - **Input resolution:** 384×384 (pad + rescale, ImageNet normalization).
   - **Shot counts:** 1 / 5 / 10 patients per class.
   - **Repeats:** **10 independent random support-set draws** per shot count; report mean ± std.
-  - **Classifier:** Meta-Baseline — cosine similarity to L2-normalized class centroids. VPT (Visual Prompt Tuning) is the published strong baseline for comparison, **not** something we reproduce directly (methodologically different — document this explicitly).
-  - **Metrics:** mAP (mean Average Precision), per-class AUC; head vs. tail class breakdown.
+  - **Classifier (few-shot):** Meta-Baseline — cosine similarity to L2-normalized class centroids. VPT (Visual Prompt Tuning) is the published strong baseline for comparison, **not** something we reproduce directly (requires gradient-based training through the backbone — architecture-incompatible with frozen embedding extraction).
+  - **Classifier (linear separability / Transfer Learning Baseline):** Frozen backbone + linear FC only (`radembedbench/evals/intrinsic/linear_separability_wang.py`). Shot-curve (1/5/10-shot) and full-pool (20% few-shot pool) variants. Multilabel (ChestDR): mAP + AUC; multiclass: Accuracy + AUC. Implemented via sklearn logistic regression on cached embeddings (approximation of paper's SGD/AdamW FC training).
+  - **Metrics:** mAP (mean Average Precision), per-class AUC; head vs. tail class breakdown. Meta-Baseline shot curve also reports data/compute effort (`n_support_images_mean`, `compute_seconds_mean`).
   - **Split:** ~20% of patients → few-shot pool; remainder → fixed test set.
-- **Target result to reproduce:** VPT Swin-B published mAP — 1-shot 13.14%, 5-shot 17.05%, 10-shot 19.01%. Our Meta-Baseline numbers will differ from VPT — this is expected and must be documented, not treated as an error.
+- **Target result to reproduce:** VPT Swin-B published mAP — 1-shot 13.14%, 5-shot 17.05%, 10-shot 19.01%. Our Meta-Baseline and linear-probe numbers will differ from VPT — this is expected and must be documented, not treated as an error.
 - **Output:** `results/repro/medfmc/{model_id}/shot_curve.json`
+- **Smoke test:** `scripts/test_medfmc_metrics_pipeline.py` (mock tensors, no Hydra).
 
 ---
 
@@ -238,11 +241,12 @@ Implemented in `radembedbench/preprocessing/transforms.py` as the `Pipeline` enu
 | IsoScore | `isoscore(Z)` | Yes (mean-agnostic by definition, but mean removal avoids ViT cone bias) | No | Optional ablation | ≥ 500 |
 | Isotropy (directional, `isotropy_mu`) | `isotropy_mu(Z)` | Yes + L2 norm | Yes | Optional | ≥ 512 random directions |
 | Hubness (\(N_k\) skewness) | `hubness_stats(Z, k=10)` | Yes | Yes (cosine kNN) | Optional | ≥ 1,000; skewness meaningful only at scale |
-| Linear separability (probe AUC) | `linear_separability(Z, y)` | Yes | No | No | ≥ 200 per class |
+| Linear separability (probe AUC, exploratory) | `linear_separability(Z, y)` | Yes | No | No | ≥ 200 per class |
+| MedFMC linear probe (official) | `run_linear_probe_shot_curve()` / `run_linear_probe_full_pool()` | No | No | No | Few-shot pool + fixed test |
 | kNN Precision@k (retrieval) | `precision_at_k` | **No** (RETRIEVAL pipeline) | Yes (cosine) | No | Full index |
 | Healthy/pathological separation margin | `healthy_path_separation(Z, y_binary)` | Yes | Yes | No | ≥ 100 per group |
 
-All metric implementations live in `radembedbench/evals/intrinsic/` — one file per metric (see Section 5.1).
+Official MedFMC intrinsic metrics: `radembedbench/evals/intrinsic/`. Exploratory geometry diagnostics: `radembedbench/evals/add_metrics/` (see Section 5.1).
 
 ---
 
@@ -316,17 +320,20 @@ If the space is well-structured (high RankMe, high IsoScore), synthetic probing 
 
 | Metric | Function | Source paper | Good direction |
 |---|---|---|---|
+| MedFMC linear separability (official) | `run_linear_probe_shot_curve()` / `run_linear_probe_full_pool()` | Wang et al. 2023 (Table 4) | Higher Acc/mAP/AUC |
 | Effective rank | `rankme(Z)` | Garrido et al. 2023 | Higher |
 | Isotropy (covariance) | `isoscore(Z)` | Rudman et al. 2022 | Closer to 1.0 |
 | Isotropy (directional) | `isotropy_mu(Z)` | Mu & Viswanath 2018 | Higher |
 | Hubness | `hubness_stats(Z, k=10)` | Radovanović et al. 2010 | Skewness < 1.5 |
-| Linear separability | `linear_separability(Z, y)` | Tian et al. 2020 | Macro AUC → 1.0 |
+| Linear separability (exploratory) | `linear_separability(Z, y)` | Tian et al. 2020 | Macro AUC → 1.0 |
 | Class clustering | `class_separation(Z, y)` | Standard (Davies–Bouldin, silhouette) | DB → 0; silhouette → 1 |
 | Healthy/pathological separation | `healthy_path_separation(Z, y_binary)` | This thesis | margin > 0.10 |
 
+Exploratory metrics (rows below MedFMC official) live in `radembedbench/evals/add_metrics/`.
+
 ### 11.1 Healthy vs. pathological separation — implementation detail
 
-`healthy_path_separation()` (in `radembedbench/evals/intrinsic/healthy_path_separation_thesis.py`) returns:
+`healthy_path_separation()` (in `radembedbench/evals/add_metrics/healthy_path_separation_thesis.py`) returns:
 
 - **`inter_centroid_cosine`** — cosine distance between the mean healthy and mean pathological embedding; higher = more separated.
 - **`intra_healthy_cosine`** — average pairwise cosine similarity within the healthy cluster; lower = more compact.
@@ -423,6 +430,7 @@ The outline defines a formal decision gate at the end of Phase 2 (M2) between tw
 - **2026-07-07 — Domain-shift bound fallback:** meeting notes flag Company CXR access as a blocker with no stated fallback. **Resolution:** keep it as an at-risk/stretch bound with no automatic public-dataset substitution; if access never arrives, report as a limitation (Section 10.2, Open Question 6).
 - **2026-07-07 — Similarity Field Theory:** meeting notes flag this paper as unlocated/unverified. **Resolution:** confirmed the paper exists (arXiv:2509.18218) but its relevance to Stream 2's vision-encoder use case is unconfirmed; included as a flagged candidate reference only (Open Question 4).
 - **2026-07-07 — Consolidation:** this document replaces `docs/RESEARCH_BRIEF.md` and `PLAN.md` as the single canonical reference, per executive decision to avoid three parallel, drifting sources of truth.
+- **2026-07-07 — Metrics package isolation:** non-official geometry diagnostics (RankMe, IsoScore, isotropy_mu, hubness, Tian linear separability, class separation, healthy/path separation) moved from `radembedbench/evals/intrinsic/` to `radembedbench/evals/add_metrics/`. `intrinsic/` now holds only the official MedFMC Transfer-Learning linear-probe metric (`linear_separability_wang.py`). Meta-Baseline `run_shot_curve()` extended with data/compute-effort fields. VPT/full fine-tune remain deferred (frozen-embedding architecture).
 
 ### 16.3 Update rule
 

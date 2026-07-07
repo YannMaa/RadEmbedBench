@@ -1,4 +1,4 @@
-"""Unit tests for radembedbench.evals.intrinsic.rankme_garrido.
+"""Unit tests for radembedbench.evals.add_metrics.rankme_garrido.
 
 Synthetic numpy matrices with known mathematical properties so expected
 outputs can be derived analytically. No real data or model weights.
@@ -26,7 +26,7 @@ def _rank1_matrix(n: int = 200, d: int = 64) -> np.ndarray:
 class TestRankMe:
     def test_isotropic_matrix_high_rankme(self) -> None:
         """A random Gaussian matrix has effective rank close to d."""
-        from radembedbench.evals.intrinsic.rankme_garrido import rankme
+        from radembedbench.evals.add_metrics.rankme_garrido import rankme
 
         Z = _isotropic_matrix(n=3000, d=64)
         result = rankme(Z)
@@ -35,7 +35,7 @@ class TestRankMe:
 
     def test_rank1_matrix_rankme_near_one(self) -> None:
         """A rank-1 matrix (all rows identical) must have effective rank near 1."""
-        from radembedbench.evals.intrinsic.rankme_garrido import rankme
+        from radembedbench.evals.add_metrics.rankme_garrido import rankme
 
         Z = _rank1_matrix(n=200, d=64)
         result = rankme(Z)
@@ -43,8 +43,8 @@ class TestRankMe:
 
     def test_rankme_returns_metric_result(self) -> None:
         """rankme must return a MetricResult with name='rankme' and a scalar value."""
-        from radembedbench.evals.intrinsic.base import MetricResult
-        from radembedbench.evals.intrinsic.rankme_garrido import rankme
+        from radembedbench.evals.add_metrics.base import MetricResult
+        from radembedbench.evals.add_metrics.rankme_garrido import rankme
 
         result = rankme(_isotropic_matrix())
         assert isinstance(result, MetricResult)
@@ -53,7 +53,7 @@ class TestRankMe:
 
     def test_rankme_positive(self) -> None:
         """Effective rank must always be positive."""
-        from radembedbench.evals.intrinsic.rankme_garrido import rankme
+        from radembedbench.evals.add_metrics.rankme_garrido import rankme
 
         assert rankme(_isotropic_matrix()).value > 0.0
         assert rankme(_rank1_matrix()).value > 0.0

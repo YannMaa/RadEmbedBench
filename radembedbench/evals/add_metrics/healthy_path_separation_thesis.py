@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from radembedbench.evals.intrinsic.base import MetricResult
+from radembedbench.evals.add_metrics.base import MetricResult
 
 
 def healthy_path_separation(Z: np.ndarray, y_binary: np.ndarray) -> MetricResult:

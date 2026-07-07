@@ -22,6 +22,7 @@ Reference: Wang et al. 2023 (MedFMC) — Section 3 (Evaluation Protocol).
 
 from __future__ import annotations
 
+import time
 from collections import defaultdict
 from typing import Any, Protocol
 
@@ -237,7 +238,9 @@ def run_shot_curve(
     Returns:
         Nested dict: {shot_count: {'map_mean': ..., 'map_std': ...,
                                     'auc_mean': ..., 'n_repeats': ...,
-                                    'n_shot': ...}}
+                                    'n_shot': ..., 'n_support_images_mean': ...,
+                                    'compute_seconds_mean': ...,
+                                    'compute_seconds_std': ...}}
     """
     train_embeddings = np.asarray(train_embeddings, dtype=np.float32)
     train_labels = np.asarray(train_labels, dtype=np.float32)
@@ -271,6 +274,8 @@ def run_shot_curve(
     for n_shot in shot_counts:
         repeat_maps: list[float] = []
         repeat_aucs: list[dict[str, float]] = []
+        repeat_n_support: list[int] = []
+        repeat_seconds: list[float] = []
 
         for repeat in range(n_repeats):
             current_seed = seed + repeat
@@ -285,17 +290,21 @@ def run_shot_curve(
                 [cls for cls, indices in support.items() for _ in indices], dtype=np.int64
             )
 
+            t0 = time.perf_counter()
             centroids = compute_class_centroids(sup_emb, sup_cls)
 
             # Every repeat scores the SAME fixed test set — support and query
             # are drawn from disjoint dataset splits (train vs. test), so no
             # per-repeat exclusion of query indices is required.
             scores = cosine_predict(test_embeddings, centroids)
+            elapsed = time.perf_counter() - t0
 
             map_result = mean_average_precision(test_labels, scores)
             auc_result = per_class_auc(test_labels, scores)
             repeat_maps.append(map_result["map"])
             repeat_aucs.append(auc_result)
+            repeat_n_support.append(len(support_indices_all))
+            repeat_seconds.append(elapsed)
 
         results[str(n_shot)] = {
             "map_mean": float(np.mean(repeat_maps)) if repeat_maps else 0.0,
@@ -307,6 +316,13 @@ def run_shot_curve(
             else 0.0,
             "n_repeats": len(repeat_maps),
             "n_shot": n_shot,
+            "n_support_images_mean": float(np.mean(repeat_n_support))
+            if repeat_n_support
+            else 0.0,
+            "compute_seconds_mean": float(np.mean(repeat_seconds))
+            if repeat_seconds
+            else 0.0,
+            "compute_seconds_std": float(np.std(repeat_seconds)) if repeat_seconds else 0.0,
         }
 
     return results

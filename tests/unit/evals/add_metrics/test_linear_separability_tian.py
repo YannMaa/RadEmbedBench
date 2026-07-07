@@ -1,4 +1,4 @@
-"""Unit tests for radembedbench.evals.intrinsic.linear_separability_tian.
+"""Unit tests for radembedbench.evals.add_metrics.linear_separability_tian.
 
 Synthetic numpy matrices with known mathematical properties so expected
 outputs can be derived analytically. No real data or model weights.
@@ -31,7 +31,7 @@ def _multiclass_matrix(
 class TestLinearSeparability:
     def test_separable_classes_high_auc(self) -> None:
         """Linearly separable classes must yield macro AUC > 0.9."""
-        from radembedbench.evals.intrinsic.linear_separability_tian import linear_separability
+        from radembedbench.evals.add_metrics.linear_separability_tian import linear_separability
 
         Z, y = _multiclass_matrix(n_classes=4, n_per_class=150, gap=15.0)
         result = linear_separability(Z, y)
@@ -39,7 +39,7 @@ class TestLinearSeparability:
 
     def test_random_labels_low_auc(self) -> None:
         """Random label assignment on a Gaussian matrix must yield AUC close to 0.5."""
-        from radembedbench.evals.intrinsic.linear_separability_tian import linear_separability
+        from radembedbench.evals.add_metrics.linear_separability_tian import linear_separability
 
         rng = np.random.default_rng(20)
         Z = rng.standard_normal((400, 32)).astype(np.float32)
@@ -48,8 +48,8 @@ class TestLinearSeparability:
         assert result.value < 0.75
 
     def test_returns_metric_result(self) -> None:
-        from radembedbench.evals.intrinsic.base import MetricResult
-        from radembedbench.evals.intrinsic.linear_separability_tian import linear_separability
+        from radembedbench.evals.add_metrics.base import MetricResult
+        from radembedbench.evals.add_metrics.linear_separability_tian import linear_separability
 
         Z, y = _multiclass_matrix()
         result = linear_separability(Z, y)

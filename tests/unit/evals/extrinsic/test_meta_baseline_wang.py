@@ -274,3 +274,29 @@ class TestRunShotCurve:
             shot_counts=[1, 3], n_repeats=2, seed=0,
         )
         assert set(results.keys()) == {"1", "3"}
+
+    def test_efficiency_fields_present_and_scale_with_shot(self) -> None:
+        from radembedbench.evals.extrinsic.meta_baseline_wang import run_shot_curve
+
+        n_classes, dim = 3, 8
+        centre_rng = np.random.default_rng(11)
+        centres = centre_rng.standard_normal((n_classes, dim)).astype(np.float32)
+        centres /= np.linalg.norm(centres, axis=1, keepdims=True)
+        centres *= 8.0
+
+        train_emb, train_labels, train_pids = self._make_disjoint_split(
+            n_classes, n_patients_per_class=8, dim=dim, seed=5, centres=centres
+        )
+        test_emb, test_labels, _ = self._make_disjoint_split(
+            n_classes, n_patients_per_class=3, dim=dim, seed=6, centres=centres
+        )
+
+        results = run_shot_curve(
+            train_emb, train_labels, train_pids, test_emb, test_labels,
+            shot_counts=[1, 3], n_repeats=2, seed=0,
+        )
+        for key in ("1", "3"):
+            assert results[key]["n_support_images_mean"] >= 0.0
+            assert results[key]["compute_seconds_mean"] >= 0.0
+            assert results[key]["compute_seconds_std"] >= 0.0
+        assert results["3"]["n_support_images_mean"] >= results["1"]["n_support_images_mean"]

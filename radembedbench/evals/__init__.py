@@ -1,8 +1,9 @@
-"""Evaluation suites grouped into intrinsic, extrinsic, and retrieval families.
+"""Evaluation suites grouped into official benchmark and add-on metric families.
 
 See:
 
-- ``intrinsic`` — geometry + class-separability KPIs (RQ1)
-- ``extrinsic`` — adapter / probe / sample-efficiency KPIs (RQ2)
-- ``retrieval`` — image-image and image-text retrieval (RQ3, RQ4)
+- ``intrinsic`` — official MedFMC linear-separability metric (frozen backbone + linear FC)
+- ``extrinsic`` — official MedFMC few-shot + CBMIR probe KPIs
+- ``retrieval`` — official CBMIR retrieval metrics
+- ``add_metrics`` — exploratory / thesis-specific geometry diagnostics (not MedFMC/CBMIR official)
 """

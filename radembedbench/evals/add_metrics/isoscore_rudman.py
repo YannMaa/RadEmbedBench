@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from radembedbench.evals.intrinsic.base import MetricResult
+from radembedbench.evals.add_metrics.base import MetricResult
 
 
 def isoscore(Z: np.ndarray) -> MetricResult:

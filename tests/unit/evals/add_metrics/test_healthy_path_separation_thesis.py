@@ -1,4 +1,4 @@
-"""Unit tests for radembedbench.evals.intrinsic.healthy_path_separation_thesis.
+"""Unit tests for radembedbench.evals.add_metrics.healthy_path_separation_thesis.
 
 Synthetic numpy matrices with known mathematical properties so expected
 outputs can be derived analytically. No real data or model weights.
@@ -36,7 +36,7 @@ def _two_cluster_matrix(
 class TestHealthyPathSeparation:
     def test_positive_margin_when_separated(self) -> None:
         """When healthy and pathological clusters are well-separated, margin must be > 0."""
-        from radembedbench.evals.intrinsic.healthy_path_separation_thesis import (
+        from radembedbench.evals.add_metrics.healthy_path_separation_thesis import (
             healthy_path_separation,
         )
 
@@ -47,7 +47,7 @@ class TestHealthyPathSeparation:
         assert result.value > 0.0
 
     def test_margin_key_in_extras(self) -> None:
-        from radembedbench.evals.intrinsic.healthy_path_separation_thesis import (
+        from radembedbench.evals.add_metrics.healthy_path_separation_thesis import (
             healthy_path_separation,
         )
 
@@ -58,8 +58,8 @@ class TestHealthyPathSeparation:
         assert "inter_centroid_cosine" in result.extras
 
     def test_returns_metric_result(self) -> None:
-        from radembedbench.evals.intrinsic.base import MetricResult
-        from radembedbench.evals.intrinsic.healthy_path_separation_thesis import (
+        from radembedbench.evals.add_metrics.base import MetricResult
+        from radembedbench.evals.add_metrics.healthy_path_separation_thesis import (
             healthy_path_separation,
         )
 

@@ -1,4 +1,4 @@
-"""Unit tests for radembedbench.evals.intrinsic.class_separation_davies_silhouette.
+"""Unit tests for radembedbench.evals.add_metrics.class_separation_davies_silhouette.
 
 Synthetic numpy matrices with known mathematical properties so expected
 outputs can be derived analytically. No real data or model weights.
@@ -31,7 +31,7 @@ def _multiclass_matrix(
 class TestClassSeparation:
     def test_separated_clusters_low_db(self) -> None:
         """Well-separated clusters must have Davies-Bouldin index close to 0."""
-        from radembedbench.evals.intrinsic.class_separation_davies_silhouette import (
+        from radembedbench.evals.add_metrics.class_separation_davies_silhouette import (
             class_separation,
         )
 
@@ -42,7 +42,7 @@ class TestClassSeparation:
 
     def test_separated_clusters_high_silhouette(self) -> None:
         """Well-separated clusters must have silhouette score close to 1."""
-        from radembedbench.evals.intrinsic.class_separation_davies_silhouette import (
+        from radembedbench.evals.add_metrics.class_separation_davies_silhouette import (
             class_separation,
         )
 
@@ -51,8 +51,8 @@ class TestClassSeparation:
         assert result.extras["silhouette"] > 0.8
 
     def test_returns_metric_result(self) -> None:
-        from radembedbench.evals.intrinsic.base import MetricResult
-        from radembedbench.evals.intrinsic.class_separation_davies_silhouette import (
+        from radembedbench.evals.add_metrics.base import MetricResult
+        from radembedbench.evals.add_metrics.class_separation_davies_silhouette import (
             class_separation,
         )
 

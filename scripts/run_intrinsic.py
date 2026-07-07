@@ -43,7 +43,7 @@ def main() -> None:
 @hydra.main(config_path="../configs", config_name="config", version_base="1.3")
 def _run(cfg: DictConfig) -> None:
     """Compute all intrinsic geometry metrics on pre-extracted embeddings."""
-    from radembedbench.evals.intrinsic import (
+    from radembedbench.evals.add_metrics import (
         class_separation,
         healthy_path_separation,
         hubness_stats,
